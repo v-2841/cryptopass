@@ -61,10 +61,12 @@ jobs:
         with:
           gradle-version: '9.6.1'
       - name: Install the Android SDK packages
+        # yes answers the license questions. It is not part of a pipe, so its
+        # "broken pipe" exit when sdkmanager is done does not fail the step.
         run: >
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.16248370"
-          > /dev/null
+          < <(yes) > /dev/null
       - name: Restore the release key
         env:
           KEYSTORE_BASE64: ${{ secrets.CRYPTOPASS_KEYSTORE_BASE64 }}
