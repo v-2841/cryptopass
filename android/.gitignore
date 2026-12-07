@@ -7,3 +7,5 @@ local.properties
 .idea/
 *.jks
 dist/
+*.p12
+fdroid-key.properties

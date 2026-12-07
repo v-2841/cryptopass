@@ -1,0 +1,9 @@
+cryptopass encrypts a wallet seed phrase (BIP39 or TON) with your password and gives you a short code of letters and digits to write down on paper. The code and the password together restore the phrase.
+
+* Codes are the same as those of the cryptopass script for computers, so a code made on the phone opens there, and the other way round. The format is open: about 30 lines of Python decrypt a code without any app.
+* The key comes from the password through scrypt, up to 1 GiB of memory, so every password guess is expensive. A wrong password is always detected.
+* The app has no internet permission: Android does not let it open any network connection. Nothing is written to disk or backed up.
+* Words and codes are typed on the app's own keyboards. Screenshots, screen recording and other apps' overlays are blocked, and everything typed is erased as soon as you leave the app.
+* It can also create a new seed phrase, BIP39 or TON, with the phone's random number generator, ready to encrypt.
+
+The code is only as strong as the password: use several random words or a long random password, and keep the code and the password in different places.

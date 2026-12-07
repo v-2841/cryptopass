@@ -126,6 +126,18 @@ apksigner verify --print-certs cryptopass-1.0.0.apk
 The certificate SHA-256 digest must be
 `765478e92caa19a2dc4c770f1ca7cd4523afcf3b943530f7ddb12ee224cc412c`.
 
+To get updates through [F-Droid](https://f-droid.org), add this repository
+in F-Droid's settings (Repositories, then +), or open the link on the phone:
+
+```
+https://v-2841.github.io/cryptopass/repo?fingerprint=D22B947B42957D179EA158C73265EB9D77C5FB5AE43F15132DB0698E259E026B
+```
+
+The fingerprint makes F-Droid check that the repository is signed with the
+project's key. GitHub Actions builds the repository from the same release
+APKs, so the app can move between a release APK and F-Droid without being
+reinstalled.
+
 To build the app yourself you need JDK 21, Gradle 9, the Android SDK
 (platform 37) and the NDK r30. Without the release key the APK is built
 unsigned:

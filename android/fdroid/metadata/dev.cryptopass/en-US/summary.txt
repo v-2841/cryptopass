@@ -1,0 +1,1 @@
+Encrypt a seed phrase into a code you can write on paper

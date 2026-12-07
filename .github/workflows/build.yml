@@ -1,5 +1,7 @@
 # Tests the script and the Android app on every push to main. When the
 # app's version is new, the signed APK is published as a GitHub release.
+# Then the F-Droid repository is built from the APKs of all releases and
+# published on GitHub Pages.
 #
 # Actions are pinned to commits, not tags: a moved tag cannot change what
 # builds an app for seed phrases. The comments name the versions.
@@ -18,9 +20,11 @@ defaults:
   run:
     shell: bash
 
-# The only key that may sign a published APK.
+# The only key that may sign a published APK, and the only key that may
+# sign the F-Droid repository index.
 env:
   CERTIFICATE_SHA256: 765478e92caa19a2dc4c770f1ca7cd4523afcf3b943530f7ddb12ee224cc412c
+  FDROID_REPO_FINGERPRINT: d22b947b42957d179ea158c73265eb9d77c5fb5ae43f15132db0698e259e026b
 
 jobs:
   python:
@@ -144,3 +148,80 @@ jobs:
           gh release create "$tag" "out/cryptopass-$VERSION.apk" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "cryptopass for Android $VERSION" --notes "$notes"
+
+  fdroid:
+    name: F-Droid repository
+    needs: [release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet fdroidserver
+          echo "$RUNNER_TEMP/fdroid/bin" >> "$GITHUB_PATH"
+      - name: Collect the APKs of all releases
+        working-directory: android/fdroid
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir repo
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
+            --json tagName --jq '.[].tagName' | grep '^android-v' > tags.txt
+          while read -r tag; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+              --pattern '*.apk' --dir repo
+          done < tags.txt
+          tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          for apk in repo/*.apk; do
+            certificate=$("$tools/apksigner" verify --print-certs "$apk" |
+              sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+            if [ "$certificate" != "$CERTIFICATE_SHA256" ]; then
+              echo "::error::$apk is not signed with the release key."
+              exit 1
+            fi
+          done
+      - name: Build and sign the repository index
+        working-directory: android/fdroid
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CRYPTOPASS_FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEY_PASSWORD: ${{ secrets.CRYPTOPASS_FDROID_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The CRYPTOPASS_FDROID_KEYSTORE_BASE64 secret is not set."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > keystore.p12
+          fingerprint=$(keytool -list -v -keystore keystore.p12 \
+            -storepass:env FDROID_KEY_PASSWORD | sed -n 's/.*SHA256: //p' |
+            tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$fingerprint" != "$FDROID_REPO_FINGERPRINT" ]; then
+            echo "::error::The index key is not the repository key: '$fingerprint'."
+            exit 1
+          fi
+          chmod 600 config.yml keystore.p12
+          cp metadata/dev.cryptopass/en-US/icon.png icon.png
+          fdroid update
+          rm keystore.p12
+          # Only the repository goes online, without the build status files.
+          rm -rf repo/status
+          mkdir "$RUNNER_TEMP/site"
+          cp -r repo index.html "$RUNNER_TEMP/site/"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
