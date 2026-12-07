@@ -64,7 +64,7 @@
     <string name="type_password">Сначала введите пароль.</string>
     <string name="passwords_differ">Пароли не совпадают.</string>
     <string name="weak_password">Пароль слабый. Нажмите «Зашифровать» ещё раз, чтобы всё равно его использовать.</string>
-    <string name="bad_password">В пароле есть символ, который нельзя использовать.</string>
+    <string name="bad_password">В пароле есть символ, который нельзя использовать: управляющий или незнакомый этому телефону.</string>
     <string name="no_memory">Не хватает памяти для этого уровня защиты.</string>
     <string name="no_memory_lower">Не хватает памяти для этого уровня защиты. Выберите уровень ниже.</string>
 
@@ -85,6 +85,7 @@
     <string name="no_lookalikes">В коде нет букв O, I, L и U, так что 0 и 1 — всегда цифры.</string>
     <string name="write_project">Рядом напишите «cryptopass» и %s.</string>
     <string name="keep_password">Пароль храните отдельно. Восстановить его не сможет никто.</string>
+    <string name="screen_stays_on">Здесь экран не гаснет. При выходе из приложения код стирается.</string>
     <string name="self_check_ok">✓ Самопроверка пройдена: код расшифровывается обратно в вашу фразу.</string>
     <string name="copy_ok">✓ Ваша запись совпадает с кодом.</string>
     <string name="leave_unverified">Вы не проверили запись. Нажмите «Готово» ещё раз, чтобы выйти.</string>

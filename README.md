@@ -24,7 +24,9 @@ curl -fsSL https://raw.githubusercontent.com/v-2841/cryptopass/main/cryptopass.p
 ```
 
 The app reads the keyboard straight from the terminal, so piping the script
-into Python works.
+into Python works. The terminal needs a UTF-8 locale, which is the usual
+default: with `LC_ALL=C` the app does not start, because it could not read
+every character of a password.
 
 A safer way is to download the file, look through it, and then run your
 local copy:
@@ -64,7 +66,10 @@ The main menu has three modes: **Encrypt**, **Decrypt** and **Help**.
    names the format: BIP39, or TON (TON wallets use the same word list with
    their own checksum). A phrase that passes neither, for example from
    another wallet format, can still be encrypted after a warning.
-3. Enter the password twice and choose a protection level.
+3. Enter the password twice and choose a protection level. Any character
+   counts, including invisible ones such as the joiners inside some emoji.
+   A character that this Python does not know cannot be used: a newer
+   Unicode version could treat it differently.
 4. Write the code down. Press **V** to type it back from your paper and check
    the copy. Press **C** to see the code without line numbers, ready to select
    with the mouse and copy, or **Q** to show it as a QR code (a phone shows
@@ -101,7 +106,8 @@ its tests check it against vectors that `cryptopass.py` itself produces.
   the app is on screen. Accessibility services see nothing of the app,
   except accessibility tools such as screen readers.
 - **Everything typed is erased** as soon as the app leaves the screen or the
-  screen turns off.
+  screen turns off. While a code or a phrase is shown, the screen stays on,
+  so it does not go dark while you copy it.
 
 The app has the same modes as the script and can show the code as a QR
 code. It can also create a new seed phrase with the phone's random number

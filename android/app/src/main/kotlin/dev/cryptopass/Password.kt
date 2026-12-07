@@ -9,7 +9,12 @@ import java.text.Normalizer
 import kotlin.math.floor
 import kotlin.math.ln
 
-/** The password contains text that is not valid Unicode (a lone surrogate). */
+/**
+ * The password contains a character that cannot be used: a control
+ * character, a lone surrogate, or one this phone's Unicode does not know.
+ * An unknown character could normalize differently in a newer Unicode
+ * version, so a code made with it might not open elsewhere.
+ */
 class BadPassword : Exception()
 
 object PasswordBytes {
@@ -19,6 +24,17 @@ object PasswordBytes {
      * an ASCII password never becomes a String that cannot be erased.
      */
     fun of(chars: CharArray): ByteArray {
+        var i = 0
+        while (i < chars.size) {
+            val point = Character.codePointAt(chars, i)
+            val type = Character.getType(point)
+            if (!Character.isDefined(point) || type == Character.CONTROL.toInt() ||
+                type == Character.SURROGATE.toInt()
+            ) {
+                throw BadPassword()
+            }
+            i += Character.charCount(point)
+        }
         val ascii = chars.all { it.code < 0x80 }
         val normal = if (ascii) {
             chars.copyOf()

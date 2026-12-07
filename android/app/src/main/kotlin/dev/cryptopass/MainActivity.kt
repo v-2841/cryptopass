@@ -3,6 +3,7 @@
 package dev.cryptopass
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.os.Bundle
@@ -147,6 +148,11 @@ class MainActivity : Activity() {
             WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (light) bars else 0, bars)
         root.requestApplyInsets()
+        if (screen.keepScreenOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         showKeyboard(screen.focus())
     }
 
@@ -185,9 +191,22 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * False if the phone clearly lacks the memory scrypt needs at 2^[logN]:
+     * on 64-bit Android a too large allocation does not fail, the system
+     * kills the app instead.
+     */
+    fun hasMemoryFor(logN: Int): Boolean {
+        val info = ActivityManager.MemoryInfo()
+        getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+        val needed = (128L * Format.SCRYPT_R) shl logN
+        return info.availMem - info.threshold > needed
+    }
+
     fun cancelWork() {
         task++
-        Scrypt.cancel()
+        // Without the native library (see SelfTest) nothing can be running.
+        if (problem != R.string.fatal_native) Scrypt.cancel()
     }
 
     val version: String

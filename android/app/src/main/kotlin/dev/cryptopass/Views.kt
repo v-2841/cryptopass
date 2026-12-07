@@ -78,16 +78,23 @@ class WordGrid(
             when {
                 i == current -> {
                     color = palette.onAccentContainer
-                    text.append(typed)
+                    // Hidden, the letters typed show as dots, one for each.
+                    text.append(if (hidden) "•".repeat(typed.length) else typed)
                     text.append("|", ForegroundColorSpan(palette.accent), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    text.append(ghost, ForegroundColorSpan(palette.outline), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (!hidden) {
+                        text.append(ghost, ForegroundColorSpan(palette.outline), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
                 word.isEmpty() -> text.append("_____", ForegroundColorSpan(palette.dim), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                hidden -> {
+                    if (!Words.isWord(word)) color = palette.error
+                    text.append("••••••", ForegroundColorSpan(if (Words.isWord(word)) palette.dim else palette.error),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 !Words.isWord(word) -> {
                     color = palette.error
                     text.append(word)
                 }
-                hidden -> text.append("••••••", ForegroundColorSpan(palette.dim), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 else -> text.append(word)
             }
             cell.text = text

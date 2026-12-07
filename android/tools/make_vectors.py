@@ -44,6 +44,9 @@ TON = (
 PASSWORDS = [
     'pw', 'a', 'correct horse battery staple', 'пароль с пробелами и 🔑',
     'café', 'café', 'ﬁﬂ ＡＢＣ ①', 'x' * 300,
+    # Joiners: invisible, but part of the password in both programs.
+    '\U0001f468‍\U0001f469‍\U0001f467 family',
+    'zero‌width­soft',
 ]
 
 

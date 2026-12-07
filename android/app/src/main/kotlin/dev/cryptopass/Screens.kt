@@ -34,6 +34,9 @@ abstract class Screen(protected val app: MainActivity) {
     /** The field that the system keyboard should type into, if any. */
     open fun focus(): EditText? = null
 
+    /** True on screens read for minutes, such as a code to copy by hand. */
+    open val keepScreenOn: Boolean get() = false
+
     protected fun str(id: Int, vararg args: Any): String = app.getString(id, *args)
 
     protected fun plural(id: Int, count: Int): String = app.resources.getQuantityString(id, count, count)
@@ -247,7 +250,8 @@ class WordsScreen(app: MainActivity, val count: Int) : Screen(app), WordKeyboard
         val ready = allComplete()
         keyboard.update(
             { Words.startingWith(text + it).isNotEmpty() },
-            if (matches.size == 1 && matches[0] == text) emptyList() else matches,
+            // Suggestions would give away a hidden word.
+            if (hidden || matches.size == 1 && matches[0] == text) emptyList() else matches,
             str(if (ready) R.string.key_continue else R.string.key_next),
             ready,
         )
@@ -517,6 +521,11 @@ class EncryptPasswordScreen(
     }
 
     private fun start() {
+        val logN = Format.LEVELS[level]
+        if (!app.hasMemoryFor(logN)) {
+            note = Note(str(R.string.no_memory_lower), Tone.ERROR)
+            return update()
+        }
         val chars = first.takePassword()
         second.takePassword().wipe()
         val password = try {
@@ -527,7 +536,6 @@ class EncryptPasswordScreen(
         } finally {
             chars.wipe()
         }
-        val logN = Format.LEVELS[level]
         val name = str(intArrayOf(R.string.level_standard_name, R.string.level_strong_name, R.string.level_paranoid_name)[level])
         val words = indices.copyOf()
         app.compute(
@@ -576,6 +584,7 @@ class EncryptPasswordScreen(
 }
 
 class ResultScreen(app: MainActivity, private val code: String) : Screen(app) {
+    override val keepScreenOn get() = true
     private var verified = false
     private var leaving = false
     private var note = Note(str(R.string.self_check_ok), Tone.OK)
@@ -588,6 +597,7 @@ class ResultScreen(app: MainActivity, private val code: String) : Screen(app) {
             text(str(R.string.no_lookalikes), palette.dim, 14f).spaced(16),
             text(str(R.string.write_project, REPO_URL), palette.dim, 14f).spaced(4),
             text(str(R.string.keep_password), palette.dim, 14f).spaced(4),
+            text(str(R.string.screen_stays_on), palette.dim, 14f).spaced(4),
             note(note).spaced(16),
         )
         val pair = LinearLayout(app).apply {
@@ -624,6 +634,8 @@ class ResultScreen(app: MainActivity, private val code: String) : Screen(app) {
 }
 
 class QrScreen(app: MainActivity, private val code: String) : Screen(app) {
+    override val keepScreenOn get() = true
+
     override fun build() = page(
         str(R.string.qr_code),
         app.column(0,
@@ -670,6 +682,7 @@ class GenerateScreen(app: MainActivity) : Screen(app) {
 
 /** A phrase just made: hidden until asked for, ready to be encrypted. */
 class NewPhraseScreen(app: MainActivity, private var indices: IntArray, private val ton: Boolean) : Screen(app) {
+    override val keepScreenOn get() = true
     private var shown = false
 
     override fun build(): View {
@@ -716,6 +729,7 @@ class CodeScreen(
     private val expected: String?,
     private val accept: (String) -> Unit,
 ) : Screen(app), CodeKeyboard.Actions {
+    override val keepScreenOn get() = expected != null
     private val chars = StringBuilder()
     private var cursor = 0
     private var marks: Set<Int> = emptySet()
@@ -915,6 +929,10 @@ class DecryptPasswordScreen(app: MainActivity, private val code: String) : Scree
             note = Note(str(R.string.type_password), Tone.WARN)
             return app.render()
         }
+        if (!app.hasMemoryFor(CodeText.parse(code)[2].toInt() and 0xFF)) {
+            note = Note(str(R.string.no_memory), Tone.ERROR)
+            return app.render()
+        }
         val chars = field.takePassword()
         val password = try {
             PasswordBytes.of(chars)
@@ -957,6 +975,7 @@ class DecryptPasswordScreen(app: MainActivity, private val code: String) : Scree
 }
 
 class PhraseScreen(app: MainActivity, private val indices: IntArray) : Screen(app) {
+    override val keepScreenOn get() = true
     private var shown = false
     private val kind = Phrase.kind(indices)
 

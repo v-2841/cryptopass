@@ -15,6 +15,7 @@ See README.md for how to run it and for a description of the format.
 """
 
 import bisect
+import codecs
 import hashlib
 import hmac
 import locale
@@ -729,6 +730,40 @@ def qr_matrix(text, mask=None):
 
 # Terminal user interface -------------------------------------------------
 
+def typed(char):
+    """True for a character that a key press adds to the text.
+
+    Control characters are keys, not text. Everything else counts, also
+    characters that are not printable, such as the zero-width joiner used
+    in emoji and in many scripts.
+    """
+    return unicodedata.category(char) not in ('Cc', 'Cs')
+
+
+def unknown(char):
+    """True for a character this Python's Unicode database does not have.
+
+    Such a character can change its meaning in a newer Unicode version, so
+    a password must not contain it.
+    """
+    return unicodedata.category(char) == 'Cn'
+
+
+def utf8_locale():
+    """True if the terminal's locale can carry any character.
+
+    With a locale such as LC_ALL=C, curses gets bytes, not characters,
+    and every non-ASCII character typed would be lost.
+    """
+    if not hasattr(locale, 'nl_langinfo'):  # Windows
+        return True
+    try:
+        return codecs.lookup(locale.nl_langinfo(locale.CODESET)).name == (
+            'utf-8')
+    except LookupError:
+        return False
+
+
 def strength(password):
     """Very rough password entropy estimate in bits."""
     pool = 0
@@ -858,7 +893,7 @@ class UI:
             except curses.error:
                 continue
             name = self.keys.get(key)
-            if name is None and isinstance(key, str) and key.isprintable():
+            if name is None and isinstance(key, str) and typed(key):
                 name = key
             if name:
                 return name
@@ -1120,6 +1155,10 @@ def password_screen(ui, title, confirm, note=None, info=None):
             else:
                 return password, level
         elif len(key) == 1 and focus < len(fields):
+            if unknown(key):
+                note = ('This Python does not know the character just '
+                        'typed, so a password cannot use it.', 'err')
+                continue
             fields[focus].append(key)
             warned = False
 
@@ -1561,6 +1600,10 @@ def main():
         locale.setlocale(locale.LC_ALL, '')
     except locale.Error:
         pass
+    if not utf8_locale():
+        sys.exit('cryptopass needs a UTF-8 locale, or characters of the '
+                 'password would be lost.\nRun it with LC_ALL=C.UTF-8 or '
+                 'without LC_ALL.')
     os.environ.setdefault('ESCDELAY', '25')
     try:
         curses.wrapper(app)

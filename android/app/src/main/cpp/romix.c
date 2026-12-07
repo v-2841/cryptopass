@@ -101,11 +101,13 @@ static void block_mix(uint32_t *b, uint32_t *y, size_t r) {
 }
 
 // scryptROMix (section 5): mixes the block x in place using v, n blocks.
+// *filled counts the blocks of v written so far: only they need wiping.
 static int romix(uint32_t *x, uint32_t *v, uint32_t *y, size_t n, size_t r,
-                 int start) {
+                 int start, size_t *filled) {
     size_t words = 32 * r;
     for (size_t i = 0; i < n; i++) {
         memcpy(&v[i * words], x, 4 * words);
+        *filled = i + 1;
         block_mix(x, y, r);
         if ((i & 1023) == 0 && atomic_load(&epoch) != start) {
             return CANCELLED;
@@ -144,6 +146,7 @@ Java_dev_cryptopass_Scrypt_romix(JNIEnv *env, jclass cls, jbyteArray block,
     uint32_t *x = malloc(bytes);
     uint32_t *y = malloc(bytes);
     uint32_t *v = malloc(n * bytes);
+    size_t filled = 0; // pages of v not written are never touched
     int result = NO_MEMORY;
     if (raw && x && y && v) {
         (*env)->GetByteArrayRegion(env, block, 0, (jsize)bytes, (jbyte *)raw);
@@ -152,7 +155,7 @@ Java_dev_cryptopass_Scrypt_romix(JNIEnv *env, jclass cls, jbyteArray block,
             x[i] = (uint32_t)p[0] | (uint32_t)p[1] << 8 |
                    (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
         }
-        result = romix(x, v, y, n, (size_t)r, start);
+        result = romix(x, v, y, n, (size_t)r, start, &filled);
         if (result == OK) {
             for (size_t i = 0; i < bytes / 4; i++) {
                 uint8_t *p = &raw[4 * i];
@@ -166,7 +169,7 @@ Java_dev_cryptopass_Scrypt_romix(JNIEnv *env, jclass cls, jbyteArray block,
         }
     }
     if (v) {
-        wipe(v, n * bytes);
+        wipe(v, filled * bytes);
     }
     if (y) {
         wipe(y, bytes);

@@ -206,6 +206,8 @@ fun Context.passwordField(hint: CharSequence, last: Boolean, palette: Palette) =
 /**
  * Takes the password out of a field: the characters come back in an array
  * the caller wipes, and the field's own buffer is overwritten, then emptied.
+ * Copies kept by the keyboard app and by Android's text system are out of
+ * the app's reach.
  */
 fun EditText.takePassword(): CharArray {
     val editable = text

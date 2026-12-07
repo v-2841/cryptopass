@@ -3,6 +3,7 @@
 import hashlib
 import secrets
 import unittest
+from unittest import mock
 
 import cryptopass as cp
 
@@ -218,6 +219,60 @@ class CodeTest(unittest.TestCase):
         self.assertIsNone(cp.clean_char('U'))
         self.assertEqual(cp.clean_char('-'), '')
         self.assertEqual(cp.clean_char('o'), '0')
+
+
+class FakeScreen:
+    """Hands out prepared key presses, like a curses window."""
+
+    def __init__(self, keys):
+        self.keys = list(keys)
+
+    def refresh(self):
+        pass
+
+    def get_wch(self):
+        return self.keys.pop(0)
+
+
+class InputTest(unittest.TestCase):
+
+    @unittest.skipIf(cp.curses is None, 'curses is not available')
+    def test_key_keeps_invisible_characters(self):
+        # Zero-width joiner and non-joiner, soft hyphen: not printable,
+        # but part of what was typed.
+        ui = cp.UI.__new__(cp.UI)
+        ui.keys = {}
+        for char in ('‍', '‌', '­', 'é', ' '):
+            ui.scr = FakeScreen([char])
+            self.assertEqual(ui.key(), char)
+
+    @unittest.skipIf(cp.curses is None, 'curses is not available')
+    def test_key_skips_control_characters(self):
+        ui = cp.UI.__new__(cp.UI)
+        ui.keys = {}
+        ui.scr = FakeScreen(['\x01', '\x00', 'a'])
+        self.assertEqual(ui.key(), 'a')
+
+    def test_typed(self):
+        for char in ('a', 'Ж', ' ', '‍', '🔑'):
+            self.assertTrue(cp.typed(char), repr(char))
+        for char in ('\x01', '\x1f', '\x7f', '\ud800'):
+            self.assertFalse(cp.typed(char), repr(char))
+
+    def test_unknown(self):
+        self.assertTrue(cp.unknown('͸'))  # never assigned
+        self.assertTrue(cp.unknown('\U000e0080'))
+        for char in ('a', '‍', '🔑'):
+            self.assertFalse(cp.unknown(char), repr(char))
+
+    @unittest.skipUnless(hasattr(cp.locale, 'nl_langinfo'), 'no nl_langinfo')
+    def test_utf8_locale(self):
+        for codeset, good in (('UTF-8', True), ('utf8', True),
+                              ('ANSI_X3.4-1968', False), ('KOI8-R', False),
+                              ('nonsense', False)):
+            with mock.patch.object(cp.locale, 'nl_langinfo',
+                                   return_value=codeset):
+                self.assertEqual(cp.utf8_locale(), good, codeset)
 
 
 def byte_aligned(text, version):

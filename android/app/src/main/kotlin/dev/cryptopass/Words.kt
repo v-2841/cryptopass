@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 package dev.cryptopass
 
-import java.util.Random
+import java.security.SecureRandom
 
 /** The BIP39 English word list: 2048 words in alphabetical order. */
 object Words {
@@ -37,7 +37,7 @@ object Words {
 /** Checksums that tell a real wallet phrase from a mistyped one, and new phrases. */
 object Phrase {
     /** A new BIP39 phrase: random entropy, then the start of its SHA-256 as the checksum. */
-    fun newBip39(count: Int, random: Random): IntArray {
+    fun newBip39(count: Int, random: SecureRandom): IntArray {
         require(count in Format.WORD_COUNTS)
         val entropy = ByteArray(count * 4 / 3).also(random::nextBytes)
         val hash = sha256(entropy)
@@ -63,7 +63,7 @@ object Phrase {
      * wallet cannot take the phrase for the other format. Throws
      * [Scrypt.Cancelled] once [cancelled] says so.
      */
-    fun newTon(random: Random, cancelled: () -> Boolean): IntArray {
+    fun newTon(random: SecureRandom, cancelled: () -> Boolean): IntArray {
         while (true) {
             if (cancelled()) throw Scrypt.Cancelled()
             val words = IntArray(24) { random.nextInt(2048) }

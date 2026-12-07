@@ -20,8 +20,9 @@ fun ByteArray.hex(): String =
 /**
  * HMAC (RFC 2104) over the platform's SHA-256 or SHA-512.
  *
- * It is written out here, instead of using javax.crypto.Mac, so that every
- * copy of the key can be erased: [close] wipes the padded key blocks.
+ * It is written out here, instead of using javax.crypto.Mac, so that the
+ * padded key blocks it keeps can be erased by [close]. The platform's
+ * digest still hashes them, and the app cannot reach what it keeps.
  */
 class Hmac(algorithm: String, key: ByteArray) : AutoCloseable {
     private val digest = MessageDigest.getInstance(algorithm)

@@ -13,6 +13,15 @@ on:
 permissions:
   contents: read
 
+# bash with pipefail: a failing command inside a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+# The only key that may sign a published APK.
+env:
+  CERTIFICATE_SHA256: 765478e92caa19a2dc4c770f1ca7cd4523afcf3b943530f7ddb12ee224cc412c
+
 jobs:
   python:
     name: Python script
@@ -79,14 +88,23 @@ jobs:
           tools="$ANDROID_HOME/build-tools/37.0.0"
           apk=android/app/build/outputs/apk/release/app-release.apk
           "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          certificate=$(sed -n 's/.*certificate SHA-256 digest: //p' certs.txt | sort -u)
+          if [ "$certificate" != "$CERTIFICATE_SHA256" ]; then
+            echo "::error::The APK is not signed with the release key: '$certificate'."
+            exit 1
+          fi
           version=$("$tools/aapt2" dump badging "$apk" |
             sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          if [ -z "$version" ]; then
+            echo "::error::No versionName in the APK."
+            exit 1
+          fi
           mkdir out
           cp "$apk" "out/cryptopass-$version.apk"
           {
             echo "version=$version"
             echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)"
-            echo "certificate=$(sed -n 's/.*certificate SHA-256 digest: //p' certs.txt | head -n 1)"
+            echo "certificate=$certificate"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

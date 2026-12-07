@@ -226,11 +226,16 @@ class CoreTest {
         for ((text, hex) in Vectors.NFKC) {
             assertEquals(text, hex, password(text).hex())
         }
-        try {
-            PasswordBytes.of(charArrayOf('a', '\ud800'))
-            fail("lone surrogate")
-        } catch (expected: BadPassword) {
+        // A lone surrogate, control characters, never assigned code points.
+        for (bad in listOf("a\ud800", "a\u0001", "\u007f", "x͸y", "󠂀")) {
+            try {
+                PasswordBytes.of(bad.toCharArray())
+                fail(bad)
+            } catch (expected: BadPassword) {
+            }
         }
+        // Invisible joiners are characters like any other.
+        assertEquals("e2808d", PasswordBytes.of(charArrayOf('‍')).hex())
     }
 
     @Test

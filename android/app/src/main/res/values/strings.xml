@@ -64,7 +64,7 @@
     <string name="type_password">Type a password first.</string>
     <string name="passwords_differ">The two passwords don\'t match.</string>
     <string name="weak_password">This password is weak. Tap Encrypt again to use it anyway.</string>
-    <string name="bad_password">The password contains a character that cannot be used.</string>
+    <string name="bad_password">The password contains a character that cannot be used: a control character, or one this phone does not know.</string>
     <string name="no_memory">Not enough memory for this protection level.</string>
     <string name="no_memory_lower">Not enough memory for this protection level. Choose a lower one.</string>
 
@@ -83,6 +83,7 @@
     <string name="no_lookalikes">The code has no letters O, I, L or U, so 0 and 1 are always digits.</string>
     <string name="write_project">Write “cryptopass” and %s next to it.</string>
     <string name="keep_password">Keep the password somewhere else. Nobody can recover it.</string>
+    <string name="screen_stays_on">The screen stays on here. Leaving the app erases the code.</string>
     <string name="self_check_ok">✓ Self-check passed: the code decrypts back to your phrase.</string>
     <string name="copy_ok">✓ Your written copy matches the code.</string>
     <string name="leave_unverified">You have not checked your written copy. Tap Done again to leave.</string>
