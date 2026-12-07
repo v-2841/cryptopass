@@ -4,7 +4,6 @@ package dev.cryptopass
 
 import android.text.Editable
 import android.text.TextWatcher
-import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -54,24 +53,39 @@ abstract class Screen(protected val app: MainActivity) {
         layoutParams = matchWrap().margins(top = dp(top))
     }
 
-    /** A screen with a top bar, scrolling [content] and an optional [bottom] part. */
+    /**
+     * A screen with a top bar and scrolling [content]. [buttons] scroll with
+     * the content, right under it: at the bottom of the screen when there
+     * is room, else after scrolling, so they never hide what is above them.
+     * A [keyboard] stays at the bottom of the screen.
+     */
     protected fun page(
         title: CharSequence,
         content: View,
-        bottom: View? = null,
+        buttons: View? = null,
+        keyboard: View? = null,
         action: View? = null,
         backArrow: Boolean = true,
     ): View {
+        content.setPadding(dp(20), dp(4), dp(20), dp(20))
+        val column = LinearLayout(app).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(content, matchWrap())
+            if (buttons != null) {
+                // Takes the room left on a short screen, pushing the buttons down.
+                addView(View(app), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                addView(buttons, matchWrap())
+            }
+        }
         val scroll = ScrollView(app).apply {
             isFillViewport = true
-            content.setPadding(dp(20), dp(4), dp(20), dp(20))
-            addView(content)
+            addView(column)
         }
         return LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
             addView(app.topBar(title, palette, if (backArrow) ::back else null, action))
             addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            if (bottom != null) addView(bottom, matchWrap())
+            if (keyboard != null) addView(keyboard, matchWrap())
         }
     }
 
@@ -213,7 +227,10 @@ class WordsScreen(app: MainActivity, val count: Int) : Screen(app), WordKeyboard
             grid.spaced(12),
             noteView.spaced(8),
         )
-        val view = page(str(R.string.words_title, plural(R.plurals.words, count)), content, keyboard, hideButton)
+        val view = page(
+            str(R.string.words_title, plural(R.plurals.words, count)), content,
+            keyboard = keyboard, action = hideButton,
+        )
         refresh()
         return view
     }
@@ -410,7 +427,7 @@ class EncryptPasswordScreen(
             field.setTextColor(palette.text)
             field.setHintTextColor(palette.dim)
             field.background = rounded(palette.surface, dp(12), dp(1), palette.outline)
-            field.transformationMethod = if (shown) null else PasswordTransformationMethod.getInstance()
+            field.transformationMethod = if (shown) null else HiddenPassword
             field.setSelection(field.length())
         }
         strength = text("", palette.dim, 14f)
@@ -439,7 +456,7 @@ class EncryptPasswordScreen(
             setOnCheckedChangeListener { _, checked ->
                 shown = checked
                 for (field in listOf(first, second)) {
-                    field.transformationMethod = if (checked) null else PasswordTransformationMethod.getInstance()
+                    field.transformationMethod = if (checked) null else HiddenPassword
                     field.setSelection(field.length())
                 }
             }
@@ -600,17 +617,19 @@ class ResultScreen(app: MainActivity, private val code: String) : Screen(app) {
             text(str(R.string.screen_stays_on), palette.dim, 14f).spaced(4),
             note(note).spaced(16),
         )
-        val pair = LinearLayout(app).apply {
-            addView(app.button(str(R.string.check_copy), Kind.TONAL, palette, ::check),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).margins(end = dp(4)))
-            addView(app.button(str(R.string.qr_code), Kind.TONAL, palette) {
-                leaving = false
-                app.push(QrScreen(app, code))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).margins(start = dp(4)))
+        // One under another, full width: side by side, a label could wrap
+        // on a narrow screen or with a large font.
+        val qr = app.button(str(R.string.qr_code), Kind.TONAL, palette) {
+            leaving = false
+            app.push(QrScreen(app, code))
         }
         return page(
             str(R.string.result_title), content,
-            buttons(pair, app.button(str(R.string.done), Kind.FILLED, palette, ::done)),
+            buttons(
+                app.button(str(R.string.check_copy), Kind.TONAL, palette, ::check),
+                qr,
+                app.button(str(R.string.done), Kind.FILLED, palette, ::done),
+            ),
         )
     }
 
@@ -762,7 +781,7 @@ class CodeScreen(
             noteView.spaced(4),
             fixButton.spaced(8),
         )
-        val page = page(str(title), content, CodeKeyboard(app, palette, this))
+        val page = page(str(title), content, keyboard = CodeKeyboard(app, palette, this))
         refresh()
         return page
     }
@@ -897,7 +916,7 @@ class DecryptPasswordScreen(app: MainActivity, private val code: String) : Scree
         field.setTextColor(palette.text)
         field.setHintTextColor(palette.dim)
         field.background = rounded(palette.surface, dp(12), dp(1), palette.outline)
-        field.transformationMethod = if (shown) null else PasswordTransformationMethod.getInstance()
+        field.transformationMethod = if (shown) null else HiddenPassword
         val show = CheckBox(app).apply {
             text = str(R.string.show_password)
             textSize = 16f
@@ -906,7 +925,7 @@ class DecryptPasswordScreen(app: MainActivity, private val code: String) : Scree
             minHeight = dp(48)
             setOnCheckedChangeListener { _, checked ->
                 shown = checked
-                field.transformationMethod = if (checked) null else PasswordTransformationMethod.getInstance()
+                field.transformationMethod = if (checked) null else HiddenPassword
                 field.setSelection(field.length())
             }
         }

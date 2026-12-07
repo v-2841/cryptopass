@@ -133,6 +133,7 @@ fun Context.button(text: CharSequence, kind: Kind, palette: Palette, onClick: ()
 fun Context.topBar(title: CharSequence, palette: Palette, onBack: (() -> Unit)?, action: View? = null) =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
+        isBaselineAligned = false
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(64)
         setPadding(dp(4), 0, dp(8), 0)
@@ -148,12 +149,24 @@ fun Context.topBar(title: CharSequence, palette: Palette, onBack: (() -> Unit)?,
             addView(View(context), LinearLayout.LayoutParams(dp(16), 1))
         }
         addView(label(title, palette.text, 20f, MEDIUM).apply {
+            // A long title gets smaller before it is cut short.
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setAutoSizeTextTypeUniformWithConfiguration(13, 20, 1, TypedValue.COMPLEX_UNIT_SP)
             setPadding(dp(8), 0, dp(8), 0)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         if (action != null) addView(action)
     }
+
+/**
+ * Password dots without the last character shown for a moment, which
+ * Android does when "Show passwords" is on in the system settings. Being a
+ * PasswordTransformationMethod, the field still counts as a password field.
+ */
+object HiddenPassword : PasswordTransformationMethod() {
+    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+}
 
 /** Refuses the copy, cut and paste menus. */
 private object NoActions : ActionMode.Callback {
@@ -192,7 +205,7 @@ fun Context.passwordField(hint: CharSequence, last: Boolean, palette: Palette) =
     isLongClickable = false
     customSelectionActionModeCallback = NoActions
     customInsertionActionModeCallback = NoActions
-    transformationMethod = PasswordTransformationMethod.getInstance()
+    transformationMethod = HiddenPassword
     typeface = Typeface.DEFAULT // a password field would switch to monospace
     isSingleLine = true
     this.hint = hint

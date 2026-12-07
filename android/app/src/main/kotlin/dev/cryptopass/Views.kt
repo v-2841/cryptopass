@@ -40,7 +40,7 @@ class WordGrid(
     init {
         orientation = VERTICAL
         for (row in 0 until (count + COLUMNS - 1) / COLUMNS) {
-            val line = LinearLayout(context)
+            val line = LinearLayout(context).apply { isBaselineAligned = false }
             for (column in 0 until COLUMNS) {
                 val index = row * COLUMNS + column
                 val cell = TextView(context).apply {
@@ -273,7 +273,10 @@ open class KeyPad(context: Context, protected val palette: Palette) : LinearLayo
     }
 
     protected fun row(height: Int = 50): LinearLayout {
-        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        val row = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+        }
         addView(row, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(height)))
         return row
     }
