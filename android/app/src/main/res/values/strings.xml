@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">cryptopass</string>
+    <string name="back">Back</string>
+
+    <!-- Home -->
+    <string name="home_intro">Encrypt a seed phrase with a password and get a code that is safe to write down. Decrypt the code to get the phrase back.</string>
+    <string name="home_encrypt">Encrypt a seed phrase</string>
+    <string name="home_decrypt">Decrypt a code</string>
+    <string name="home_help">Help and safety tips</string>
+    <string name="home_footer">Version %1$s · %2$s</string>
+
+    <!-- Encrypt: phrase length and words -->
+    <string name="encrypt">Encrypt</string>
+    <string name="count_question">How many words are in your seed phrase?</string>
+    <plurals name="words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <string name="words_title">Encrypt · %s</string>
+    <string name="words_hint">Only BIP39 words can be typed: letters that lead to no word are dimmed.</string>
+    <string name="hide">Hide</string>
+    <string name="show">Show</string>
+    <string name="key_next">Next</string>
+    <string name="key_continue">Continue</string>
+    <string name="key_delete">Delete</string>
+    <string name="key_left">Move left</string>
+    <string name="key_right">Move right</string>
+    <string name="more_words" translatable="false">+%d</string>
+    <string name="many_matches">Words starting with “%1$s”: %2$d. Keep typing or tap one above.</string>
+    <string name="words_missing">Some words are missing or incomplete.</string>
+
+    <!-- Encrypt: checksum -->
+    <string name="checksum_title">Encrypt · checksum</string>
+    <string name="checksum_text">These words pass no known checksum (BIP39 or TON), so most likely one of them is wrong. Please check them again.\n\nIf your wallet uses another format, the phrase can still be encrypted as is.</string>
+    <string name="checksum_edit">Edit the words</string>
+    <string name="checksum_anyway">Encrypt it anyway</string>
+    <string name="kind_valid">✓ %s phrase: its checksum is valid.</string>
+    <string name="kind_unknown_encrypt">! The phrase matches no known checksum; it will be encrypted as is.</string>
+    <string name="kind_unknown_decrypt">! The phrase matches no known checksum; it was encrypted as is.</string>
+
+    <!-- Encrypt: password -->
+    <string name="password_title_encrypt">Encrypt · password</string>
+    <string name="password_intro_encrypt">Choose a password. Nobody can recover it: without it the code is useless. Several random words make a good password; any characters and any length are fine.</string>
+    <string name="password">Password</string>
+    <string name="repeat">Repeat the password</string>
+    <string name="show_password">Show the password</string>
+    <string name="strength">Strength: %1$s (about %2$d bits, a rough estimate)</string>
+    <string name="strength_weak">weak</string>
+    <string name="strength_fair">fair</string>
+    <string name="strength_good">good</string>
+    <string name="strength_strong">strong</string>
+    <string name="same">✓ same</string>
+    <string name="different">✗ different</string>
+    <string name="protection">Protection</string>
+    <string name="level_standard">Standard: 256 MiB of memory</string>
+    <string name="level_strong">Strong: 512 MiB of memory</string>
+    <string name="level_paranoid">Paranoid: 1 GiB of memory</string>
+    <string name="level_standard_name">Standard</string>
+    <string name="level_strong_name">Strong</string>
+    <string name="level_paranoid_name">Paranoid</string>
+    <string name="encrypt_button">Encrypt</string>
+    <string name="protection_note">Higher levels make guessing the password slower.</string>
+    <string name="type_password">Type a password first.</string>
+    <string name="passwords_differ">The two passwords don\'t match.</string>
+    <string name="weak_password">This password is weak. Tap Encrypt again to use it anyway.</string>
+    <string name="bad_password">The password contains a character that cannot be used.</string>
+    <string name="no_memory">Not enough memory for this protection level.</string>
+    <string name="no_memory_lower">Not enough memory for this protection level. Choose a lower one.</string>
+
+    <!-- Working -->
+    <string name="working">Working</string>
+    <string name="encrypting">Encrypting (%s)…\nThen decrypting once more to double-check the result.</string>
+    <string name="decrypting">Decrypting…</string>
+    <string name="please_wait">Please wait.</string>
+
+    <!-- Encrypt: result -->
+    <string name="result_title">Encrypt · your code</string>
+    <plurals name="write_down">
+        <item quantity="one">Write this code down exactly (%d character):</item>
+        <item quantity="other">Write this code down exactly (%d characters):</item>
+    </plurals>
+    <string name="no_lookalikes">The code has no letters O, I, L or U, so 0 and 1 are always digits.</string>
+    <string name="write_project">Write “cryptopass” and %s next to it.</string>
+    <string name="keep_password">Keep the password somewhere else. Nobody can recover it.</string>
+    <string name="self_check_ok">✓ Self-check passed: the code decrypts back to your phrase.</string>
+    <string name="copy_ok">✓ Your written copy matches the code.</string>
+    <string name="leave_unverified">You have not checked your written copy. Tap Done again to leave.</string>
+    <string name="check_copy">Check my copy</string>
+    <string name="qr_code">QR code</string>
+    <string name="done">Done</string>
+    <string name="error_title">Error</string>
+    <string name="self_check_failed">Self-check failed: the code does not decrypt back. This should never happen. Nothing was produced.</string>
+
+    <!-- Code entry -->
+    <string name="verify_title">Encrypt · check your copy</string>
+    <string name="verify_intro">Type the code back from your paper to make sure it was written down correctly.</string>
+    <plurals name="verify_mismatch">
+        <item quantity="one">Does not match: check the %d highlighted character.</item>
+        <item quantity="other">Does not match: check the %d highlighted characters.</item>
+    </plurals>
+    <string name="code_title">Decrypt · the code</string>
+    <string name="code_intro">Type the code from your paper. Tap the code to move the cursor.</string>
+    <string name="chars_of">%1$d of %2$d characters</string>
+    <plurals name="chars">
+        <item quantity="one">%d character</item>
+        <item quantity="other">%d characters</item>
+    </plurals>
+    <string name="code_complete">The code is already complete.</string>
+    <string name="code_short">The code is too short.</string>
+    <string name="code_length">The code must have %1$d characters, not %2$d. Is a group missing?</string>
+    <string name="code_newer">This code needs a newer version of cryptopass.</string>
+    <string name="code_foreign">Not a cryptopass code: check the first group.</string>
+    <string name="code_typo">Probably a typo in line %1$d, group %2$d: “%3$s” should be “%4$s”. Check it against your paper.</string>
+    <string name="code_typos">The checksum does not match, so there is a typo. Compare the code with your paper carefully.</string>
+    <string name="fix">Fix it</string>
+    <string name="fixed">Fixed. Tap Next to continue.</string>
+
+    <!-- QR -->
+    <string name="qr_note">The QR code holds the same code in dash-separated groups, as on paper.</string>
+
+    <!-- Decrypt -->
+    <string name="password_title_decrypt">Decrypt · password</string>
+    <string name="password_intro_decrypt">Enter the password that was used for this code.</string>
+    <string name="decrypt">Decrypt</string>
+    <string name="wrong_password">Wrong password, or the code is damaged.</string>
+    <string name="phrase_title">Decrypt · your seed phrase</string>
+    <string name="phrase_intro">The code was decrypted. Tap Show the words to see them.</string>
+    <string name="show_words">Show the words</string>
+    <string name="hide_words">Hide the words</string>
+
+    <!-- New phrase -->
+    <string name="home_generate">Create a new seed phrase</string>
+    <string name="generate_title">New phrase</string>
+    <string name="generate_question">Which phrase should the app create?</string>
+    <string name="generate_bip39">BIP39 · %s</string>
+    <string name="generate_ton">TON · %s</string>
+    <string name="generate_ton_note">Create a TON phrase only if your TON wallet does not accept BIP39 phrases. Finding one takes a few seconds.</string>
+    <string name="generating">Creating a phrase…</string>
+    <string name="new_phrase_title">New phrase · %s</string>
+    <string name="generated_intro">The phone\'s random number generator made this phrase. Encrypt it now: leaving the app erases it. To move the phrase to a wallet later, decrypt the code.</string>
+    <string name="generate_another">Create another one</string>
+
+    <!-- Help -->
+    <string name="help_title">Help</string>
+    <string name="help_text">cryptopass encrypts a wallet seed phrase (BIP39 or TON) with your password and gives you a code of letters and digits to write down. The code and the password together restore the phrase: in this app, in the cryptopass script on a computer, or with the short script in the project\'s README.\n\n• Turn on airplane mode before typing a real seed phrase. The app itself cannot use the internet and saves nothing, but other apps on the phone might be able to.\n\n• The code is only as strong as the password. Use several random words or a long random password. A forgotten password is final.\n\n• Keep the code and the password in different places.\n\n• Check your written copy: Check my copy on the result screen.\n\n• Write “cryptopass” and %1$s next to the code, so that you or your heirs know how to decrypt it.\n\n• A new phrase comes from the phone\'s random number generator. Encrypt it before you leave the app: leaving erases it.\n\n• Everything you type is erased as soon as you leave the app or the screen turns off.</string>
+
+    <!-- Start-up check -->
+    <string name="fatal_title">cryptopass cannot run</string>
+    <string name="fatal_words">The built-in word list is damaged. Install the app again.</string>
+    <string name="fatal_native">Part of the app is missing or damaged. Install the app again.</string>
+    <string name="fatal_self_test">The app failed its self-test, so it cannot be trusted on this device.</string>
+</resources>

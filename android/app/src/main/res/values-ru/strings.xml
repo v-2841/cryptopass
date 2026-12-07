@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+
+    <!-- Главный экран -->
+    <string name="home_intro">Зашифруйте сид-фразу паролем и получите код, который можно спокойно записать на бумагу. Расшифровав код, вы получите фразу обратно.</string>
+    <string name="home_encrypt">Зашифровать фразу</string>
+    <string name="home_decrypt">Расшифровать код</string>
+    <string name="home_help">Справка и советы</string>
+    <string name="home_footer">Версия %1$s · %2$s</string>
+
+    <!-- Шифрование: длина фразы и слова -->
+    <string name="encrypt">Шифрование</string>
+    <string name="count_question">Сколько слов в вашей сид-фразе?</string>
+    <plurals name="words">
+        <item quantity="one">%d слово</item>
+        <item quantity="few">%d слова</item>
+        <item quantity="many">%d слов</item>
+        <item quantity="other">%d слова</item>
+    </plurals>
+    <string name="words_title">Шифрование · %s</string>
+    <string name="words_hint">Набрать можно только слова BIP39: буквы, с которыми слова не получится, гаснут.</string>
+    <string name="hide">Скрыть</string>
+    <string name="show">Показать</string>
+    <string name="key_next">Далее</string>
+    <string name="key_continue">Продолжить</string>
+    <string name="key_delete">Стереть</string>
+    <string name="key_left">Влево</string>
+    <string name="key_right">Вправо</string>
+    <string name="many_matches">Слов на «%1$s»: %2$d. Наберите дальше или выберите слово сверху.</string>
+    <string name="words_missing">Не все слова введены полностью.</string>
+
+    <!-- Шифрование: контрольная сумма -->
+    <string name="checksum_title">Шифрование · проверка</string>
+    <string name="checksum_text">Эти слова не проходят ни одну известную проверку (BIP39 или TON) — скорее всего, одно из них неверное. Проверьте слова ещё раз.\n\nЕсли ваш кошелёк использует другой формат, фразу всё равно можно зашифровать как есть.</string>
+    <string name="checksum_edit">Исправить слова</string>
+    <string name="checksum_anyway">Всё равно зашифровать</string>
+    <string name="kind_valid">✓ Фраза %s: контрольная сумма верна.</string>
+    <string name="kind_unknown_encrypt">! Фраза не проходит ни одну известную проверку и будет зашифрована как есть.</string>
+    <string name="kind_unknown_decrypt">! Фраза не проходит ни одну известную проверку: её зашифровали как есть.</string>
+
+    <!-- Шифрование: пароль -->
+    <string name="password_title_encrypt">Шифрование · пароль</string>
+    <string name="password_intro_encrypt">Придумайте пароль. Восстановить его не сможет никто, а без него код бесполезен. Хороший пароль — несколько случайных слов; подойдут любые символы и любая длина.</string>
+    <string name="password">Пароль</string>
+    <string name="repeat">Повторите пароль</string>
+    <string name="show_password">Показать пароль</string>
+    <string name="strength">Надёжность: %1$s (около %2$d бит, грубая оценка)</string>
+    <string name="strength_weak">низкая</string>
+    <string name="strength_fair">средняя</string>
+    <string name="strength_good">хорошая</string>
+    <string name="strength_strong">высокая</string>
+    <string name="same">✓ совпадает</string>
+    <string name="different">✗ не совпадает</string>
+    <string name="protection">Защита</string>
+    <string name="level_standard">Обычная: 256 МиБ памяти</string>
+    <string name="level_strong">Сильная: 512 МиБ памяти</string>
+    <string name="level_paranoid">Параноидальная: 1 ГиБ памяти</string>
+    <string name="level_standard_name">обычная</string>
+    <string name="level_strong_name">сильная</string>
+    <string name="level_paranoid_name">параноидальная</string>
+    <string name="encrypt_button">Зашифровать</string>
+    <string name="protection_note">Чем сильнее защита, тем медленнее подбирать пароль.</string>
+    <string name="type_password">Сначала введите пароль.</string>
+    <string name="passwords_differ">Пароли не совпадают.</string>
+    <string name="weak_password">Пароль слабый. Нажмите «Зашифровать» ещё раз, чтобы всё равно его использовать.</string>
+    <string name="bad_password">В пароле есть символ, который нельзя использовать.</string>
+    <string name="no_memory">Не хватает памяти для этого уровня защиты.</string>
+    <string name="no_memory_lower">Не хватает памяти для этого уровня защиты. Выберите уровень ниже.</string>
+
+    <!-- Расчёт -->
+    <string name="working">Расчёт</string>
+    <string name="encrypting">Шифрую (защита %s)…\nЗатем расшифрую ещё раз, чтобы проверить результат.</string>
+    <string name="decrypting">Расшифровываю…</string>
+    <string name="please_wait">Подождите.</string>
+
+    <!-- Шифрование: результат -->
+    <string name="result_title">Шифрование · ваш код</string>
+    <plurals name="write_down">
+        <item quantity="one">Перепишите код в точности (%d символ):</item>
+        <item quantity="few">Перепишите код в точности (%d символа):</item>
+        <item quantity="many">Перепишите код в точности (%d символов):</item>
+        <item quantity="other">Перепишите код в точности (%d символа):</item>
+    </plurals>
+    <string name="no_lookalikes">В коде нет букв O, I, L и U, так что 0 и 1 — всегда цифры.</string>
+    <string name="write_project">Рядом напишите «cryptopass» и %s.</string>
+    <string name="keep_password">Пароль храните отдельно. Восстановить его не сможет никто.</string>
+    <string name="self_check_ok">✓ Самопроверка пройдена: код расшифровывается обратно в вашу фразу.</string>
+    <string name="copy_ok">✓ Ваша запись совпадает с кодом.</string>
+    <string name="leave_unverified">Вы не проверили запись. Нажмите «Готово» ещё раз, чтобы выйти.</string>
+    <string name="check_copy">Проверить запись</string>
+    <string name="qr_code">QR-код</string>
+    <string name="done">Готово</string>
+    <string name="error_title">Ошибка</string>
+    <string name="self_check_failed">Самопроверка не прошла: код не расшифровывается обратно. Так быть не должно. Код не выдан.</string>
+
+    <!-- Ввод кода -->
+    <string name="verify_title">Шифрование · проверка записи</string>
+    <string name="verify_intro">Наберите код со своей бумаги, чтобы убедиться, что он записан верно.</string>
+    <plurals name="verify_mismatch">
+        <item quantity="one">Не совпадает: проверьте %d подсвеченный символ.</item>
+        <item quantity="few">Не совпадает: проверьте %d подсвеченных символа.</item>
+        <item quantity="many">Не совпадает: проверьте %d подсвеченных символов.</item>
+        <item quantity="other">Не совпадает: проверьте %d подсвеченного символа.</item>
+    </plurals>
+    <string name="code_title">Расшифровка · код</string>
+    <string name="code_intro">Наберите код со своей бумаги. Курсор переставляется нажатием на код.</string>
+    <string name="chars_of">%1$d из %2$d символов</string>
+    <plurals name="chars">
+        <item quantity="one">%d символ</item>
+        <item quantity="few">%d символа</item>
+        <item quantity="many">%d символов</item>
+        <item quantity="other">%d символа</item>
+    </plurals>
+    <string name="code_complete">Код уже набран полностью.</string>
+    <string name="code_short">Код слишком короткий.</string>
+    <string name="code_length">В коде должно быть символов: %1$d, а набрано %2$d. Не пропущена ли группа?</string>
+    <string name="code_newer">Для этого кода нужна более новая версия cryptopass.</string>
+    <string name="code_foreign">Это не код cryptopass: проверьте первую группу.</string>
+    <string name="code_typo">Похоже на опечатку: строка %1$d, группа %2$d, вместо «%3$s» должно быть «%4$s». Сверьте с бумагой.</string>
+    <string name="code_typos">Контрольная сумма не сходится — где-то опечатка. Внимательно сверьте код с бумагой.</string>
+    <string name="fix">Исправить</string>
+    <string name="fixed">Исправлено. Нажмите «Далее».</string>
+
+    <!-- QR -->
+    <string name="qr_note">В QR-коде тот же код, группами через тире, как на бумаге.</string>
+
+    <!-- Расшифровка -->
+    <string name="password_title_decrypt">Расшифровка · пароль</string>
+    <string name="password_intro_decrypt">Введите пароль, которым зашифрован этот код.</string>
+    <string name="decrypt">Расшифровать</string>
+    <string name="wrong_password">Неверный пароль или повреждённый код.</string>
+    <string name="phrase_title">Расшифровка · ваша фраза</string>
+    <string name="phrase_intro">Код расшифрован. Нажмите «Показать слова», чтобы их увидеть.</string>
+    <string name="show_words">Показать слова</string>
+    <string name="hide_words">Скрыть слова</string>
+
+    <!-- Новая фраза -->
+    <string name="home_generate">Создать новую сид-фразу</string>
+    <string name="generate_title">Новая фраза</string>
+    <string name="generate_question">Какую фразу создать?</string>
+    <string name="generate_bip39">BIP39 · %s</string>
+    <string name="generate_ton">TON · %s</string>
+    <string name="generate_ton_note">Создавайте фразу TON, только если ваш кошелёк TON не принимает фразы BIP39. Подбор займёт несколько секунд.</string>
+    <string name="generating">Создаю фразу…</string>
+    <string name="new_phrase_title">Новая фраза · %s</string>
+    <string name="generated_intro">Эту фразу создал генератор случайных чисел телефона. Зашифруйте её сразу: при выходе из приложения она стирается. Перенести фразу в кошелёк можно и позже, расшифровав код.</string>
+    <string name="generate_another">Создать другую</string>
+
+    <!-- Справка -->
+    <string name="help_title">Справка</string>
+    <string name="help_text">cryptopass шифрует сид-фразу кошелька (BIP39 или TON) вашим паролем и даёт код из букв и цифр, который нужно записать. Код вместе с паролем восстанавливают фразу: в этом приложении, в скрипте cryptopass на компьютере или коротким скриптом из README проекта.\n\n• Перед вводом настоящей сид-фразы включите режим полёта. Само приложение не может выйти в интернет и ничего не сохраняет, но другие приложения на телефоне могут.\n\n• Код надёжен ровно настолько, насколько надёжен пароль. Возьмите несколько случайных слов или длинный случайный пароль. Забытый пароль не восстановить.\n\n• Храните код и пароль в разных местах.\n\n• Проверьте свою запись: «Проверить запись» на экране с кодом.\n\n• Рядом с кодом напишите «cryptopass» и %1$s, чтобы вы или ваши наследники знали, как его расшифровать.\n\n• Новую фразу создаёт генератор случайных чисел телефона. Зашифруйте её до выхода из приложения: при выходе она стирается.\n\n• Всё набранное стирается, как только вы выходите из приложения или гаснет экран.</string>
+
+    <!-- Проверка при запуске -->
+    <string name="fatal_title">cryptopass не может работать</string>
+    <string name="fatal_words">Встроенный список слов повреждён. Установите приложение заново.</string>
+    <string name="fatal_native">Часть приложения отсутствует или повреждена. Установите приложение заново.</string>
+    <string name="fatal_self_test">Приложение не прошло самопроверку, поэтому на этом устройстве ему нельзя доверять.</string>
+</resources>

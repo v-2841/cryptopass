@@ -13,6 +13,7 @@ same password to get the phrase back.
   detected.
 - The format is small and open. You can decrypt a code without this app
   using about 30 lines of Python (see below).
+- An Android app for the same codes is in [`android/`](#android-app).
 
 ## Run
 
@@ -78,6 +79,60 @@ The main menu has three modes: **Encrypt**, **Decrypt** and **Help**.
    no phrase is shown in that case.
 3. Press **Space** to show the words.
 
+## Android app
+
+The [`android/`](android) folder holds an app for Android 14 or newer. It
+uses the same format, so codes made by the app and by `cryptopass.py` are
+interchangeable. It is a separate implementation written from scratch, and
+its tests check it against vectors that `cryptopass.py` itself produces.
+
+- **No libraries.** Only the Android framework and Kotlin. The memory-hard
+  step of scrypt is a small C file, because the Java heap of an app is too
+  small for 512 MiB or 1 GiB.
+- **No internet permission,** so Android does not let the app open a
+  network connection. Nothing is written to disk or backed up.
+- **Its own keyboards** for the seed words and the code: letters that lead
+  to no BIP39 word are dimmed, and the code keyboard has only the 32
+  characters codes use. The password is typed on the system keyboard, so any
+  Unicode character works. The field asks the keyboard not to learn or
+  suggest, and autofill, copy and paste are off.
+- **Nothing to see from outside.** Screenshots, screen recording and the
+  picture in Recents are blocked. Overlays of other apps are hidden while
+  the app is on screen. Accessibility services see nothing of the app,
+  except accessibility tools such as screen readers.
+- **Everything typed is erased** as soon as the app leaves the screen or the
+  screen turns off.
+
+The app has the same modes as the script and can show the code as a QR
+code. It can also create a new seed phrase with the phone's random number
+generator, ready to encrypt: BIP39 of 12 to 24 words, or a 24-word TON
+phrase for TON wallets that do not accept BIP39.
+
+Every new version is published on the
+[releases page](https://github.com/v-2841/cryptopass/releases) as
+`cryptopass-<version>.apk`, built and signed by GitHub Actions. Before you
+install it, you can check that the project's key signed it:
+
+```sh
+apksigner verify --print-certs cryptopass-1.0.0.apk
+```
+
+The certificate SHA-256 digest must be
+`765478e92caa19a2dc4c770f1ca7cd4523afcf3b943530f7ddb12ee224cc412c`.
+
+To build the app yourself you need JDK 21, Gradle 9, the Android SDK
+(platform 37) and the NDK r30. Without the release key the APK is built
+unsigned:
+
+```sh
+cd android
+gradle testDebugUnitTest assembleRelease
+```
+
+The unit tests run on the computer and load the same C code built for it.
+After a change in `cryptopass.py`, write the test vectors again with
+`python3 android/tools/make_vectors.py`.
+
 ## Security
 
 - **The password is the only protection.** Anyone who gets the code can try
@@ -99,6 +154,10 @@ The main menu has three modes: **Encrypt**, **Decrypt** and **Help**.
   terminals keep what was on the screen. The app uses the terminal's
   alternate screen, which disappears when the app exits. To be safe, close
   the terminal after you decrypt a phrase.
+- **On Android, the keyboard app sees the password.** Use a keyboard you
+  trust. The Android app erases the password and the keys it derives, but
+  the system's text field and the keyboard keep copies it cannot reach, and
+  the words shown on screen pass through Android's text rendering.
 
 ## Format
 
@@ -202,6 +261,9 @@ python3 -m unittest -v
 One test compares the built-in QR encoder with the
 [segno](https://pypi.org/project/segno/) library. It is skipped when segno
 is not installed.
+
+The Android app has its own tests, see [Android app](#android-app). GitHub
+Actions runs both on every push to `main`.
 
 ## License
 

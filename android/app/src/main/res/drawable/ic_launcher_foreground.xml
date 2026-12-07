@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A padlock with a keyhole, inside the 66 dp safe zone of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M40,50 V42 A14,14 0 0 1 68,42 V50"
+        android:strokeWidth="7"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,49 H69 A6,6 0 0 1 75,55 V75 A6,6 0 0 1 69,81 H39 A6,6 0 0 1 33,75 V55 A6,6 0 0 1 39,49 Z M49.5,62 A4.5,4.5 0 1 1 58.5,62 A4.5,4.5 0 0 1 56,66 V72 H52 V66 A4.5,4.5 0 0 1 49.5,62 Z" />
+</vector>
