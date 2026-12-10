@@ -41,15 +41,10 @@
 
     <!-- Encrypt: password -->
     <string name="password_title_encrypt">Encrypt · password</string>
-    <string name="password_intro_encrypt">Choose a password. Nobody can recover it: without it the code is useless. Several random words make a good password; any characters and any length are fine.</string>
+    <string name="password_intro_encrypt">Choose a password. Nobody can recover it: without it the code is useless. Several random words make a good password; any characters are fine.</string>
     <string name="password">Password</string>
     <string name="repeat">Repeat the password</string>
     <string name="show_password">Show the password</string>
-    <string name="strength">Strength: %1$s (about %2$d bits, a rough estimate)</string>
-    <string name="strength_weak">weak</string>
-    <string name="strength_fair">fair</string>
-    <string name="strength_good">good</string>
-    <string name="strength_strong">strong</string>
     <string name="same">✓ same</string>
     <string name="different">✗ different</string>
     <string name="protection">Protection</string>
@@ -63,7 +58,7 @@
     <string name="protection_note">Higher levels make guessing the password slower.</string>
     <string name="type_password">Type a password first.</string>
     <string name="passwords_differ">The two passwords don\'t match.</string>
-    <string name="weak_password">This password is weak. Tap Encrypt again to use it anyway.</string>
+    <string name="short_password">This password is shorter than %d characters. Tap Encrypt again to use it anyway.</string>
     <string name="bad_password">The password contains a character that cannot be used: a control character, or one this phone does not know.</string>
     <string name="no_memory">Not enough memory for this protection level.</string>
     <string name="no_memory_lower">Not enough memory for this protection level. Choose a lower one.</string>

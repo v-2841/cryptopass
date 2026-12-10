@@ -19,7 +19,6 @@ import codecs
 import hashlib
 import hmac
 import locale
-import math
 import os
 import secrets
 import sys
@@ -58,6 +57,9 @@ LEVELS = (
     (20, 'Paranoid', '1 GiB of memory, about 4 s'),
 )
 DEFAULT_LEVEL = 1
+# Shorter passwords need a second Enter. Length is no proof of strength:
+# several random words are what make a good password.
+MIN_PASSWORD_LENGTH = 16
 
 # The BIP39 English word list, exactly as published with BIP39.
 WORDLIST_SHA256 = (
@@ -463,6 +465,12 @@ def from_code(text):
     payload = _unpack(code)
     if payload:
         return payload
+    if len(code) in CODE_LENGTHS:
+        # A code of a valid length is most likely complete with a typo, and
+        # a typo in the first group can make it look like another length.
+        fixes = find_typos(code)
+        if fixes:
+            raise TypoError('The code has a typo.', fixes)
     try:
         total = expected_len(code)
     except CodeError:
@@ -764,37 +772,6 @@ def utf8_locale():
         return False
 
 
-def strength(password):
-    """Very rough password entropy estimate in bits."""
-    pool = 0
-    if any('a' <= c <= 'z' for c in password):
-        pool += 26
-    if any('A' <= c <= 'Z' for c in password):
-        pool += 26
-    if any('0' <= c <= '9' for c in password):
-        pool += 10
-    if any(c.isascii() and not c.isalnum() for c in password):
-        pool += 33
-    if any(not c.isascii() for c in password):
-        pool += 66
-    length = min(len(password), 2 * len(set(password)))
-    bits = int(length * math.log2(pool)) if pool else 0
-    words = password.split()
-    if len(words) > 1:  # a passphrase: count about 13 bits per word
-        bits = min(bits, 13 * len(words))
-    return bits
-
-
-def strength_label(bits):
-    if bits < 45:
-        return 'weak', 'err'
-    if bits < 60:
-        return 'fair', 'warn'
-    if bits < 80:
-        return 'good', 'ok'
-    return 'strong', 'ok'
-
-
 class UI:
     """Drawing helpers and key names on top of a curses window."""
 
@@ -982,11 +959,15 @@ def enter_words(ui, cells):
                 x += 4
                 if i == current:
                     ghost = options[choice][len(text):] if options else ''
-                    ui.put(y, x, text, 'sel')
+                    if hidden:  # dots for the letters, no completion
+                        text_shown, ghost = '•' * len(text), ''
+                    else:
+                        text_shown = text
+                    ui.put(y, x, text_shown, 'sel')
                     if ghost:
                         ui.put(y, x + len(text), ghost, 'dim')
                     else:
-                        ui.put(y, x + len(text), ' ', 'cur')
+                        ui.put(y, x + len(text_shown), ' ', 'cur')
                 elif not word:
                     ui.put(y, x, '________', 'dim')
                 elif hidden:
@@ -994,12 +975,13 @@ def enter_words(ui, cells):
                 else:
                     ui.put(y, x, word, None if word in INDEX else 'err')
             y = 6 + (count - 1) // columns + 1
-            for j, option in enumerate(options):
+            # Suggestions would give away a hidden word.
+            for j, option in enumerate([] if hidden else options):
                 if j == choice:
                     ui.put(y + j, 6, f'▸ {option}'.ljust(12), 'sel')
                 else:
                     ui.put(y + j, 6, f'  {option}')
-            if len(matches) > len(options):
+            if len(matches) > len(options) and not hidden:
                 ui.put(y + len(options), 8,
                        f'… and {len(matches) - len(options)} more', 'dim')
             if note:
@@ -1062,6 +1044,10 @@ def enter_words(ui, cells):
             current = min(current + 1, count - 1)
 
 
+UNKNOWN_CHARACTER = ('This Python does not know a character of the '
+                     'password: remove it, or use a newer Python.')
+
+
 def password_screen(ui, title, confirm, note=None, info=None):
     """Ask for a password; return (password, level index) or None.
 
@@ -1077,12 +1063,15 @@ def password_screen(ui, title, confirm, note=None, info=None):
         hints = 'Enter continue · Tab next · ←→ level · F2 show · Esc back'
     while True:
         password = ''.join(fields[0])
+        # A character this Python does not know is kept, so nothing typed is
+        # ever lost, but it blocks the password until it is removed.
+        foreign = any(unknown(char) for chars in fields for char in chars)
         if ui.frame(title, hints):
             if confirm:
                 intro = [
                     'Choose a password. Nobody can recover it: without it',
                     'the code is useless. Several random words make a good',
-                    'password; any characters and any length are fine.']
+                    'password; any characters are fine.']
             else:
                 intro = ['Enter the password that was used for this code.']
             y = ui.lines(2, intro) + 1
@@ -1106,11 +1095,6 @@ def password_screen(ui, title, confirm, note=None, info=None):
                            'ok' if same else 'err')
                 y += 1
                 if i == 0 and confirm:
-                    if chars:
-                        bits = strength(password)
-                        label, style = strength_label(bits)
-                        ui.put(y, 16, f'strength: {label} (about {bits} '
-                               'bits, a rough estimate)', style)
                     y += 1
             if confirm:
                 name, cost = LEVELS[level][1:]
@@ -1120,6 +1104,8 @@ def password_screen(ui, title, confirm, note=None, info=None):
                        'sel' if focus == 2 else None)
                 ui.put(y + 1, 16, 'Higher levels make guessing the '
                        'password slower.', 'dim')
+            if foreign:
+                ui.put(ui.height - 4, 4, UNKNOWN_CHARACTER, 'err')
             if note:
                 ui.put(ui.height - 3, 4, *note)
         key = ui.key()
@@ -1146,19 +1132,19 @@ def password_screen(ui, title, confirm, note=None, info=None):
                 focus = 1
             elif not password:
                 focus, note = 0, ('Type a password first.', 'warn')
+            elif foreign:
+                note = (UNKNOWN_CHARACTER, 'err')
             elif confirm and fields[1] != fields[0]:
                 focus, note = 1, ("The two passwords don't match.", 'err')
-            elif confirm and strength(password) < 45 and not warned:
+            elif (confirm and len(password) < MIN_PASSWORD_LENGTH
+                    and not warned):
                 warned = True
-                note = ('This password is weak. Press Enter again to use '
-                        'it anyway.', 'warn')
+                note = (f'This password is shorter than {MIN_PASSWORD_LENGTH} '
+                        'characters. Press Enter again to use it anyway.',
+                        'warn')
             else:
                 return password, level
         elif len(key) == 1 and focus < len(fields):
-            if unknown(key):
-                note = ('This Python does not know the character just '
-                        'typed, so a password cannot use it.', 'err')
-                continue
             fields[focus].append(key)
             warned = False
 
@@ -1294,7 +1280,9 @@ def code_screen(ui, code='', expected=None):
                 continue
             if not char:
                 continue
-            if len(chars) >= (total or longest):
+            # The first group may have a typo, so only the longest code
+            # length limits typing, not the length it implies.
+            if len(chars) >= (longest if expected is None else total):
                 note = (['The code is already complete.'], 'warn')
                 continue
             chars.insert(cursor, char)

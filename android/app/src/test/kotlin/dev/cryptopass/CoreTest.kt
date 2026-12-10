@@ -215,13 +215,6 @@ class CoreTest {
     }
 
     @Test
-    fun strengthMatchesScript() {
-        for ((text, bits) in Vectors.STRENGTH) {
-            assertEquals(text, bits.toInt(), Strength.bits(text))
-        }
-    }
-
-    @Test
     fun passwordBytes() {
         for ((text, hex) in Vectors.NFKC) {
             assertEquals(text, hex, password(text).hex())

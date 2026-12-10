@@ -41,15 +41,10 @@
 
     <!-- Шифрование: пароль -->
     <string name="password_title_encrypt">Шифрование · пароль</string>
-    <string name="password_intro_encrypt">Придумайте пароль. Восстановить его не сможет никто, а без него код бесполезен. Хороший пароль — несколько случайных слов; подойдут любые символы и любая длина.</string>
+    <string name="password_intro_encrypt">Придумайте пароль. Восстановить его не сможет никто, а без него код бесполезен. Хороший пароль — несколько случайных слов; подойдут любые символы.</string>
     <string name="password">Пароль</string>
     <string name="repeat">Повторите пароль</string>
     <string name="show_password">Показать пароль</string>
-    <string name="strength">Надёжность: %1$s (около %2$d бит, грубая оценка)</string>
-    <string name="strength_weak">низкая</string>
-    <string name="strength_fair">средняя</string>
-    <string name="strength_good">хорошая</string>
-    <string name="strength_strong">высокая</string>
     <string name="same">✓ совпадает</string>
     <string name="different">✗ не совпадает</string>
     <string name="protection">Защита</string>
@@ -63,7 +58,7 @@
     <string name="protection_note">Чем сильнее защита, тем медленнее подбирать пароль.</string>
     <string name="type_password">Сначала введите пароль.</string>
     <string name="passwords_differ">Пароли не совпадают.</string>
-    <string name="weak_password">Пароль слабый. Нажмите «Зашифровать» ещё раз, чтобы всё равно его использовать.</string>
+    <string name="short_password">Пароль короче %d символов. Нажмите «Зашифровать» ещё раз, чтобы всё равно его использовать.</string>
     <string name="bad_password">В пароле есть символ, который нельзя использовать: управляющий или незнакомый этому телефону.</string>
     <string name="no_memory">Не хватает памяти для этого уровня защиты.</string>
     <string name="no_memory_lower">Не хватает памяти для этого уровня защиты. Выберите уровень ниже.</string>

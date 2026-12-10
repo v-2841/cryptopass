@@ -162,6 +162,20 @@ def main():
     typed.append(code[:pos] + code[pos + 1] + code[pos] + code[pos + 2:])
     typed += [code[:-1], code[:-4], code + '0', code[:4], '', 'ZZZZZZZZ',
               code[:30] + 'Z' * 10 + code[40:]]
+    # Typos in the first group of a 12-word code that make the header name
+    # another word count, so another length: still typos, not length errors.
+    short = codes[0][3]
+    lengths = set()
+    for pos in range(5):
+        for new in cp.ALPHABET:
+            text = short[:pos] + new + short[pos + 1:]
+            try:
+                implied = cp.expected_len(text)
+            except cp.CodeError:
+                continue
+            if implied != len(short) and implied not in lengths:
+                lengths.add(implied)
+                typed.append(text)
     newer = bytearray(cp.from_code(code))
     newer[0] = 2
     newer_code = cp.to_code(bytes(newer))
@@ -200,11 +214,6 @@ def main():
         + hashlib.pbkdf2_hmac(name, p, s, rounds, size).hex() + '")'
         for name, p, s, rounds, size in pbkdf2])
 
-    block('STRENGTH', 'List<String>', [
-        f'listOf({kt(text)}, "{cp.strength(text)}")' for text in
-        ['', 'a', 'password', 'Tr0ub4dor&3', 'aaaaaaaaaaaa', 'x' * 50,
-         'correct horse battery staple', 'пароль с пробелами и 🔑',
-         'Ünïcödé', 'abc def', '  spaced  out  ']])
     block('NFKC', 'List<String>', [
         f'listOf({kt(text)}, "' + unicodedata.normalize(
             'NFKC', text).encode().hex() + '")' for text in PASSWORDS])

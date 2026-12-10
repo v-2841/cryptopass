@@ -395,7 +395,6 @@ class EncryptPasswordScreen(
     private var shown = false
     private var warned = false
     private var note: Note? = null
-    private lateinit var strength: TextView
     private lateinit var same: TextView
     private lateinit var noteView: TextView
 
@@ -430,7 +429,6 @@ class EncryptPasswordScreen(
             field.transformationMethod = if (shown) null else HiddenPassword
             field.setSelection(field.length())
         }
-        strength = text("", palette.dim, 14f)
         same = text("", palette.dim, 14f)
         noteView = note(note)
         val levels = RadioGroup(app).apply {
@@ -465,7 +463,6 @@ class EncryptPasswordScreen(
             note(info),
             text(str(R.string.password_intro_encrypt)).spaced(12),
             first.spaced(20),
-            strength.spaced(6),
             second.spaced(12),
             same.spaced(6),
             show.spaced(4),
@@ -484,27 +481,6 @@ class EncryptPasswordScreen(
     override fun focus(): EditText = if (first.length() > 0 && second.hasFocus()) second else first
 
     private fun update() {
-        val password = first.text
-        if (password.isEmpty()) {
-            strength.visibility = View.GONE
-        } else {
-            val bits = Strength.bits(password)
-            val label = when (Strength.label(bits)) {
-                Strength.Label.WEAK -> R.string.strength_weak
-                Strength.Label.FAIR -> R.string.strength_fair
-                Strength.Label.GOOD -> R.string.strength_good
-                Strength.Label.STRONG -> R.string.strength_strong
-            }
-            strength.text = str(R.string.strength, str(label), bits)
-            strength.setTextColor(
-                when (Strength.label(bits)) {
-                    Strength.Label.WEAK -> palette.error
-                    Strength.Label.FAIR -> palette.warn
-                    else -> palette.ok
-                },
-            )
-            strength.visibility = View.VISIBLE
-        }
         if (second.length() == 0) {
             same.visibility = View.GONE
         } else {
@@ -528,9 +504,9 @@ class EncryptPasswordScreen(
                 note = Note(str(R.string.passwords_differ), Tone.ERROR)
                 second.requestFocus()
             }
-            Strength.bits(first.text) < Strength.WEAK_BELOW && !warned -> {
+            Character.codePointCount(first.text, 0, first.length()) < MIN_PASSWORD_LENGTH && !warned -> {
                 warned = true
-                note = Note(str(R.string.weak_password), Tone.WARN)
+                note = Note(str(R.string.short_password, MIN_PASSWORD_LENGTH), Tone.WARN)
             }
             else -> return start()
         }
@@ -822,7 +798,9 @@ class CodeScreen(
     }
 
     override fun char(char: Char) {
-        val limit = total().first ?: Format.LONGEST
+        // The first group may have a typo, so only the longest code length
+        // limits typing, not the length it implies.
+        val limit = expected?.length ?: Format.LONGEST
         if (chars.length >= limit) {
             note = Note(str(R.string.code_complete), Tone.WARN)
             return refresh()

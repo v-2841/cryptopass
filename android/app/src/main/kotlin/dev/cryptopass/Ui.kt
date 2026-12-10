@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 package dev.cryptopass
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -11,7 +12,9 @@ import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.text.TextUtils
 import android.text.method.PasswordTransformationMethod
+import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.LayoutInflater
 import android.view.ActionMode
 import android.view.Gravity
 import android.view.Menu
@@ -183,12 +186,23 @@ private object NoActions : ActionMode.Callback {
  * So no password manager can fill the field, nor offer to save what was
  * typed into it.
  */
-class SecretField(context: Context) : EditText(context) {
+class SecretField(context: Context, attrs: AttributeSet?) : EditText(context, attrs) {
     override fun getAutofillType() = AUTOFILL_TYPE_NONE
 
     override fun getAutofillValue(): AutofillValue? = null
 
     override fun autofill(value: AutofillValue?) {}
+
+    /**
+     * The clipboard is off in both directions, also for keyboard shortcuts
+     * such as Ctrl+C while the password is shown, which skip the menus.
+     */
+    override fun onTextContextMenuItem(id: Int): Boolean = when (id) {
+        android.R.id.copy, android.R.id.cut, android.R.id.paste, android.R.id.pasteAsPlainText,
+        android.R.id.shareText, android.R.id.autofill,
+        -> true // refused
+        else -> super.onTextContextMenuItem(id)
+    }
 }
 
 /**
@@ -196,7 +210,11 @@ class SecretField(context: Context) : EditText(context) {
  * keyboard is asked not to learn or suggest, autofill and the copy menu are
  * off, and the text is never saved with the activity's state.
  */
-fun Context.passwordField(hint: CharSequence, last: Boolean, palette: Palette) = SecretField(this).apply {
+@SuppressLint("InflateParams") // the screen gives the field its layout parameters
+fun Context.passwordField(hint: CharSequence, last: Boolean, palette: Palette) =
+    // From XML, the only way to set allowUndo="false": no undo history keeps
+    // copies of the password.
+    (LayoutInflater.from(this).inflate(R.layout.secret_field, null) as SecretField).apply {
     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
     imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
         EditorInfo.IME_FLAG_NO_FULLSCREEN or (if (last) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT)

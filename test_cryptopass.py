@@ -181,15 +181,31 @@ class CodeTest(unittest.TestCase):
             old = self.code[pos]
             new = cp.ALPHABET[(cp.DIGITS[old] + 7) % 32]
             typo = self.code[:pos] + new + self.code[pos + 1:]
-            try:
+            with self.assertRaises(cp.TypoError, msg=pos) as context:
                 cp.from_code(typo)
-            except cp.TypoError as error:
-                self.assertIn((pos, old), error.fixes)
-            except cp.CodeError:
-                # A typo in the first group can change the stated length.
-                self.assertLess(pos, 5)
-            else:
-                self.fail(f'typo at {pos} was not detected')
+            self.assertIn((pos, old), context.exception.fixes)
+
+    def test_typo_that_changes_the_length(self):
+        # Some typos in the first group make the header name another word
+        # count, so another length; the typo must still be found.
+        code = cp.encrypt(VECTORS[0].split(), 'pw', FAST, salt=bytes(16))
+        found = 0
+        for pos in range(5):
+            for new in cp.ALPHABET:
+                typo = code[:pos] + new + code[pos + 1:]
+                if new == code[pos]:
+                    continue
+                try:
+                    implied = cp.expected_len(typo)
+                except cp.CodeError:
+                    continue
+                if implied == len(code):
+                    continue
+                found += 1
+                with self.assertRaises(cp.TypoError) as context:
+                    cp.from_code(typo)
+                self.assertIn((pos, code[pos]), context.exception.fixes)
+        self.assertGreater(found, 0)
 
     def test_swap_is_located(self):
         code = self.code
@@ -219,6 +235,66 @@ class CodeTest(unittest.TestCase):
         self.assertIsNone(cp.clean_char('U'))
         self.assertEqual(cp.clean_char('-'), '')
         self.assertEqual(cp.clean_char('o'), '0')
+
+
+class FakeUI:
+    """Plays prepared keys to a screen and keeps what it drew."""
+
+    width, height = 80, 24
+
+    def __init__(self, keys):
+        self.keys = list(keys)
+        self.frames = []
+
+    def frame(self, title, hints, need=None):
+        self.frames.append([])
+        return True
+
+    def put(self, y, x, text, style=None):
+        self.frames[-1].append(text)
+
+    def lines(self, y, lines, style=None, x=4):
+        self.frames[-1].extend(lines)
+        return y + len(lines)
+
+    def key(self):
+        return self.keys.pop(0)
+
+
+class ScreenTest(unittest.TestCase):
+
+    def test_unknown_character_blocks_the_password(self):
+        # Pasted alike into both fields, the character used to vanish from
+        # both, so the code was made with a shorter password than typed.
+        password = 'long enough password' + '\u0378'
+        keys = list(password) + ['enter'] + list(password) + ['enter', 'esc']
+        self.assertIsNone(cp.password_screen(FakeUI(keys), 't', True))
+        keys = list(password) + ['enter', 'esc']
+        self.assertIsNone(cp.password_screen(FakeUI(keys), 't', False))
+        keys = list(password) + ['backspace', 'enter']
+        self.assertEqual(cp.password_screen(FakeUI(keys), 't', False)[0],
+                         password[:-1])
+
+    def test_short_password_needs_a_second_enter(self):
+        keys = list('short') + ['enter'] + list('short') + ['enter', 'esc']
+        self.assertIsNone(cp.password_screen(FakeUI(keys), 't', True))
+        keys = list('short') + ['enter'] + list('short') + ['enter', 'enter']
+        self.assertEqual(cp.password_screen(FakeUI(keys), 't', True)[0],
+                         'short')
+        long = 'sixteen chars ok'
+        keys = list(long) + ['enter'] + list(long) + ['enter']
+        self.assertEqual(cp.password_screen(FakeUI(keys), 't', True)[0], long)
+
+    def test_hidden_words(self):
+        ui = FakeUI(['a', 'b', 'f2', 'esc'])
+        self.assertFalse(cp.enter_words(ui, [''] * 12))
+        shown, hidden = ui.frames[-2], ui.frames[-1]
+        self.assertIn('ab', shown)
+        self.assertTrue(any('abandon' in text for text in shown))
+        self.assertNotIn('ab', hidden)
+        self.assertIn('••', hidden)
+        self.assertFalse(any('abandon' in text or 'ability' in text
+                             for text in hidden))
 
 
 class FakeScreen:

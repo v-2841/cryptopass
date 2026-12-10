@@ -83,6 +83,12 @@ object CodeText {
     /** The payload of the code, or a [CodeProblem] that explains what is wrong. */
     fun parse(code: String): ByteArray {
         unpack(code)?.let { return it }
+        if (code.length in Format.LENGTHS) {
+            // A code of a valid length is most likely complete with a typo,
+            // and a typo in the first group can make it look like another length.
+            val fixes = findTypos(code)
+            if (fixes.isNotEmpty()) throw CodeProblem.Typo(fixes)
+        }
         val total = try {
             expectedLength(code)
         } catch (problem: CodeProblem) {
