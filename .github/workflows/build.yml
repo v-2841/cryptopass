@@ -168,10 +168,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # fdroidserver runs next to the index key, so every package of it is
+      # pinned with its hashes: android/fdroid/requirements.txt.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
       - name: Install fdroidserver
         run: |
-          python3 -m venv "$RUNNER_TEMP/fdroid"
-          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet fdroidserver
+          python -m venv "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid/bin/pip" install --quiet --require-hashes \
+            --no-deps -r android/fdroid/requirements.txt
           echo "$RUNNER_TEMP/fdroid/bin" >> "$GITHUB_PATH"
       - name: Collect the APKs of all releases
         working-directory: android/fdroid

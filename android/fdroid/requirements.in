@@ -1,0 +1,5 @@
+# What the F-Droid job installs. requirements.txt pins it, with every
+# dependency and its hashes; to update, run in this folder:
+#   uv pip compile requirements.in --generate-hashes --python-version 3.14 \
+#     --python-platform x86_64-unknown-linux-gnu -o requirements.txt
+fdroidserver
