@@ -42,6 +42,10 @@ code format:
   password rules (unknown or control characters are refused, never dropped;
   passwords shorter than `MIN_PASSWORD_LENGTH` need a second confirmation),
   BIP39/TON checks. Change one, change the other, and extend the vectors.
+- **Both have the same features:** encrypt, decrypt, check a written copy,
+  QR code, new BIP39/TON phrases, a suggested password of
+  `PASSWORD_WORDS` (6) random BIP39 words. A feature added to one goes into
+  the other in the same change.
 - **No libraries in the app.** Only the Android framework and the Kotlin
   standard library; test-only dependencies are fine. The script stays
   standard-library only and in one file.
@@ -91,7 +95,10 @@ not what `make_vectors.py` writes.
   GitHub Pages. Raise `versionCode` with every release.
 - Signing keys never enter the repository (`*.jks`, `*.p12`,
   `local.properties` and `fdroid-key.properties` are ignored); CI gets them
-  from secrets. The workflow and README pin the APK certificate and the
+  from secrets. Gradle builds the release APK unsigned in CI; only the
+  `sign` job, which runs no project code, gets the APK key and signs with
+  apksigner (scheme v2, as before). Never give the key to a job that runs
+  Gradle or tests. The workflow and README pin the APK certificate and the
   F-Droid repository fingerprints: a new key means updating both.
 - Actions are pinned to commit SHAs with the version in a comment.
   fdroidserver is pinned in `android/fdroid/requirements.txt`; regenerate

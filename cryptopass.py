@@ -29,7 +29,7 @@ try:
 except ImportError:  # Windows without the windows-curses package
     curses = None
 
-APP_VERSION = '1.3.0'
+APP_VERSION = '1.4.0'
 REPO_URL = 'github.com/v-2841/cryptopass'
 RUN_WITH_UV = ('uv run https://raw.githubusercontent.com/v-2841/cryptopass/'
                'main/cryptopass.py')
@@ -299,6 +299,43 @@ def phrase_kind(words):
                            390)[0] == 0:
         return 'TON'
     return None
+
+
+# New phrases and passwords -----------------------------------------------
+
+PASSWORD_WORDS = 6  # 66 bits; no wallet phrase has 6 words
+
+
+def new_bip39(count):
+    """Make a new BIP39 phrase from the system's random number generator."""
+    entropy = secrets.token_bytes(count * 4 // 3)
+    check_bits = count // 3
+    checksum = hashlib.sha256(entropy).digest()[0] >> (8 - check_bits)
+    bits = int.from_bytes(entropy, 'big') << check_bits | checksum
+    return [WORDS[(bits >> 11 * (count - 1 - i)) & 0x7FF]
+            for i in range(count)]
+
+
+def new_ton():
+    """Make a new TON phrase the way tonlib does.
+
+    That is 24 random words, again and again until the TON checksum passes
+    (1 try in 256 on average). Phrases that also pass the BIP39 checksum
+    are skipped, so a wallet cannot take the phrase for the other format.
+    """
+    while True:
+        words = [secrets.choice(WORDS) for _ in range(24)]
+        if phrase_kind(words) == 'TON':
+            return words
+
+
+def new_password():
+    """Suggest a password: random BIP39 words, 11 bits of randomness each.
+
+    Six words are no wallet phrase length, so no wallet takes the
+    password for a seed phrase.
+    """
+    return ' '.join(secrets.choice(WORDS) for _ in range(PASSWORD_WORDS))
 
 
 # Encryption --------------------------------------------------------------
@@ -795,6 +832,7 @@ class UI:
             curses.KEY_BACKSPACE: 'backspace', curses.KEY_DC: 'delete',
             curses.KEY_ENTER: 'enter', curses.KEY_BTAB: 'btab',
             curses.KEY_RESIZE: 'resize', curses.KEY_F2: 'f2',
+            curses.KEY_F3: 'f3',
             '\n': 'enter', '\r': 'enter', '\t': 'tab', '\x1b': 'esc',
             '\x7f': 'backspace', '\x08': 'backspace',
         }
@@ -942,6 +980,10 @@ def enter_words(ui, cells):
     columns = grid_columns(count)
     current = next((i for i, w in enumerate(cells) if w not in INDEX), 0)
     choice, picked, hidden, note = 0, False, False, None
+    # Once the last cell is filled, more letters are more words than the
+    # chosen length, as when a longer phrase is pasted. They must not go
+    # into the last word, and the phrase is refused until it is edited.
+    full = extra = False
     hints = 'Enter take word · ↑↓ choose · ←→ move · F2 hide · Esc back'
     while True:
         text = cells[current]
@@ -984,11 +1026,24 @@ def enter_words(ui, cells):
             if len(matches) > len(options) and not hidden:
                 ui.put(y + len(options), 8,
                        f'… and {len(matches) - len(options)} more', 'dim')
+            if extra:
+                ui.put(ui.height - 3, 4, f'More than {count} words. Esc: '
+                       'another length · Backspace: edit', 'err')
             if note:
                 ui.put(ui.height - 2, 4, *note)
         key = ui.key()
+        if full and len(key) == 1:
+            # Digits, punctuation and spaces between the words are skipped.
+            extra = extra or key.isalpha()
+            continue
+        if key not in ('f2', 'resize'):
+            full = False
         note = None
         accept = None
+        if key in ('backspace', 'delete'):
+            extra = False
+        if extra and key == 'enter':
+            continue
         if key == 'esc':
             return False
         elif key == 'f2':
@@ -1041,6 +1096,7 @@ def enter_words(ui, cells):
             cells[current] = accept
             if key == 'enter' and all(w in INDEX for w in cells):
                 return True
+            full = current == count - 1
             current = min(current + 1, count - 1)
 
 
@@ -1058,20 +1114,31 @@ def password_screen(ui, title, confirm, note=None, info=None):
     fields = [[], []] if confirm else [[]]
     stops = 3 if confirm else 1
     focus, level, shown, warned = 0, DEFAULT_LEVEL, False, False
+    suggested = False  # the first field holds a password from F3
     hints = 'Enter continue · F2 show password · Esc back'
     if confirm:
-        hints = 'Enter continue · Tab next · ←→ level · F2 show · Esc back'
+        hints = ('Enter continue · Tab next · ←→ level · F2 show · '
+                 'F3 suggest · Esc back')
     while True:
         password = ''.join(fields[0])
         # A character this Python does not know is kept, so nothing typed is
         # ever lost, but it blocks the password until it is removed.
         foreign = any(unknown(char) for chars in fields for char in chars)
         if ui.frame(title, hints):
-            if confirm:
+            if suggested:
                 intro = [
-                    'Choose a password. Nobody can recover it: without it',
-                    'the code is useless. Several random words make a good',
-                    'password; any characters are fine.']
+                    f'The first field holds a password of {PASSWORD_WORDS} '
+                    'random words. Write',
+                    'it down, apart from the code, then type it from your '
+                    'copy into',
+                    'Repeat: this checks your copy.']
+            elif confirm:
+                intro = [
+                    'Choose a password. Nobody can recover it: without it '
+                    'the code is',
+                    'useless. Several random words make the best password: '
+                    'F3 suggests',
+                    f'{PASSWORD_WORDS} of them. Any characters are fine.']
             else:
                 intro = ['Enter the password that was used for this code.']
             y = ui.lines(2, intro) + 1
@@ -1116,6 +1183,11 @@ def password_screen(ui, title, confirm, note=None, info=None):
             return None
         elif key == 'f2':
             shown = not shown
+        elif key == 'f3' and confirm:
+            # Typing the suggested password into the second field from the
+            # written copy checks the copy.
+            fields = [list(new_password()), []]
+            focus, shown, warned, suggested = 1, True, False, True
         elif key in ('tab', 'down'):
             focus = (focus + 1) % stops
         elif key in ('btab', 'up'):
@@ -1127,6 +1199,7 @@ def password_screen(ui, title, confirm, note=None, info=None):
             if fields[focus]:
                 fields[focus].pop()
             warned = False
+            suggested = suggested and focus == 1
         elif key == 'enter':
             if confirm and focus == 0 and password:
                 focus = 1
@@ -1147,6 +1220,7 @@ def password_screen(ui, title, confirm, note=None, info=None):
         elif len(key) == 1 and focus < len(fields):
             fields[focus].append(key)
             warned = False
+            suggested = suggested and focus == 1
 
 
 def draw_code(ui, y, code, total=None, cursor=None, marks=(), style='bold'):
@@ -1450,36 +1524,86 @@ def encrypt_flow(ui):
                         'encrypted as is.', 'warn')
                 step = 'password'
         elif step == 'password':
-            note = None
-            while True:
-                answer = password_screen(ui, 'Encrypt · password', True, note,
-                                         info)
-                if answer is None:
-                    step = 'words'
-                    break
-                password, level = answer
-                log_n, name, cost = LEVELS[level]
-
-                def action():
-                    code = encrypt(cells, password, log_n)
-                    return code, decrypt(code, password) == cells
-
-                result, error = run_scrypt(ui, [
-                    f'Encrypting ({name}: {cost})…',
-                    'Then decrypting once more to double-check the result.'],
-                    action)
-                if error:
-                    note = (error + ' Choose a lower one.', 'err')
-                    continue
-                code, ok = result
-                if not ok:
-                    message_screen(ui, 'Error', [
-                        'Self-check failed: the code does not decrypt back.',
-                        'This should never happen. Nothing was produced.'],
-                        'err')
-                    return
-                result_screen(ui, code)
+            if encrypt_words(ui, cells, info):
                 return
+            step = 'words'
+
+
+def encrypt_words(ui, words, info):
+    """Ask for a password and encrypt; return False if the user went back."""
+    note = None
+    while True:
+        answer = password_screen(ui, 'Encrypt · password', True, note, info)
+        if answer is None:
+            return False
+        password, level = answer
+        log_n, name, cost = LEVELS[level]
+
+        def action():
+            code = encrypt(words, password, log_n)
+            return code, decrypt(code, password) == words
+
+        result, error = run_scrypt(ui, [
+            f'Encrypting ({name}: {cost})…',
+            'Then decrypting once more to double-check the result.'],
+            action)
+        if error:
+            note = (error + ' Choose a lower one.', 'err')
+            continue
+        code, ok = result
+        if not ok:
+            message_screen(ui, 'Error', [
+                'Self-check failed: the code does not decrypt back.',
+                'This should never happen. Nothing was produced.'], 'err')
+            return True
+        result_screen(ui, code)
+        return True
+
+
+def generate_flow(ui):
+    items = ([f'BIP39 · {count} words' for count in WORD_COUNTS]
+             + ['TON · 24 words'])
+    index = 0
+    while True:
+        index = choose(ui, 'New phrase', [
+            'Which phrase should cryptopass create?', '',
+            'Create a TON phrase only if your TON wallet does not accept',
+            'BIP39 phrases.'], items, index)
+        if index is None:
+            return
+        ton = index == len(WORD_COUNTS)
+        if new_phrase_screen(ui, ton, 24 if ton else WORD_COUNTS[index]):
+            return
+
+
+def new_phrase_screen(ui, ton, count):
+    """Show a new phrase; return True once it went through encryption."""
+    kind = 'TON' if ton else 'BIP39'
+    info = (f'✓ {kind} phrase: its checksum is valid.', 'ok')
+    words = None
+    while True:
+        if words is None:
+            if ton:
+                ui.busy(['Finding a TON phrase…'])
+            words = new_ton() if ton else new_bip39(count)
+        if ui.frame(f'New phrase · {count} words',
+                    'Enter encrypt · N another one · Esc back'):
+            y = ui.lines(2, [
+                "The computer's random number generator made this phrase.",
+                'Encrypt it now: cryptopass saves nothing, so closing it '
+                'loses',
+                'the phrase. To move it to a wallet later, decrypt the '
+                'code.']) + 1
+            y = draw_words(ui, y, words, False) + 1
+            ui.put(y, 4, *info)
+        key = ui.key()
+        if key == 'enter':
+            if encrypt_words(ui, words, info):
+                return True
+        elif key in ('n', 'N'):
+            words = None
+        elif key == 'esc':
+            return False
 
 
 def decrypt_flow(ui):
@@ -1519,11 +1643,15 @@ HELP = [
     '',
     '• Run it offline: disconnect from the internet before typing a real',
     '  seed phrase. Nothing is saved to disk or sent anywhere.',
-    '• The code is only as strong as the password. Use several random',
-    '  words or a long random password. A forgotten password is final.',
+    '• The code is only as strong as the password. F3 on the password',
+    f'  screen suggests {PASSWORD_WORDS} random words. A forgotten password '
+    'is final.',
     '• Keep the code and the password in different places.',
     '• Verify your written copy (V on the result screen).',
-    f'• Write "cryptopass" and {REPO_URL} next to the code.',
+    f'• Write "cryptopass" and {REPO_URL}',
+    '  next to the code.',
+    "• A new phrase comes from the computer's random number generator.",
+    '  Encrypt it before you leave: cryptopass saves nothing.',
 ]
 
 
@@ -1535,13 +1663,16 @@ def app(scr):
             'Encrypt a seed phrase with a password and get a code that is',
             'safe to write down. Decrypt the code to get the phrase back.'],
             ['Encrypt a seed phrase      E', 'Decrypt a code             D',
-             'Help and safety tips       H', 'Quit                       Q'],
-            index or 0, 'edhq')
+             'Create a new seed phrase   N', 'Help and safety tips       H',
+             'Quit                       Q'],
+            index or 0, 'ednhq')
         if index == 0:
             encrypt_flow(ui)
         elif index == 1:
             decrypt_flow(ui)
         elif index == 2:
+            generate_flow(ui)
+        elif index == 3:
             message_screen(ui, 'help', HELP)
         else:
             return

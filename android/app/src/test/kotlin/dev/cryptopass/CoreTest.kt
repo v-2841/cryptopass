@@ -264,6 +264,21 @@ class CoreTest {
     }
 
     @Test
+    fun newPasswords() {
+        val random = SecureRandom()
+        repeat(200) {
+            val text = String(Phrase.newPassword(random))
+            val words = text.split(' ')
+            assertEquals(Phrase.PASSWORD_WORDS, words.size)
+            assertTrue(words.all(Words::isWord))
+            assertFalse(words.size in Format.WORD_COUNTS)
+            assertTrue(text.length >= MIN_PASSWORD_LENGTH)
+            PasswordBytes.of(text.toCharArray()).wipe()
+        }
+        assertFalse(Phrase.newPassword(random).contentEquals(Phrase.newPassword(random)))
+    }
+
+    @Test
     fun selfTestPasses() {
         assertEquals(0, SelfTest.problem())
     }

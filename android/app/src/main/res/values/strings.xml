@@ -41,7 +41,9 @@
 
     <!-- Encrypt: password -->
     <string name="password_title_encrypt">Encrypt · password</string>
-    <string name="password_intro_encrypt">Choose a password. Nobody can recover it: without it the code is useless. Several random words make a good password; any characters are fine.</string>
+    <string name="password_intro_encrypt">Choose a password. Nobody can recover it: without it the code is useless. Several random words make the best password: the button below suggests %d of them. Any characters are fine.</string>
+    <string name="suggest_password">Suggest a password</string>
+    <string name="password_suggested">The first field holds a password of %d random words. Write it down, apart from the code, then type it from your copy into the second field: this checks your copy.</string>
     <string name="password">Password</string>
     <string name="repeat">Repeat the password</string>
     <string name="show_password">Show the password</string>
@@ -139,7 +141,7 @@
 
     <!-- Help -->
     <string name="help_title">Help</string>
-    <string name="help_text">cryptopass encrypts a wallet seed phrase (BIP39 or TON) with your password and gives you a code of letters and digits to write down. The code and the password together restore the phrase: in this app, in the cryptopass script on a computer, or with the short script in the project\'s README.\n\n• Turn on airplane mode before typing a real seed phrase. The app itself cannot use the internet and saves nothing, but other apps on the phone might be able to.\n\n• The code is only as strong as the password. Use several random words or a long random password. A forgotten password is final.\n\n• Keep the code and the password in different places.\n\n• Check your written copy: Check my copy on the result screen.\n\n• Write “cryptopass” and %1$s next to the code, so that you or your heirs know how to decrypt it.\n\n• A new phrase comes from the phone\'s random number generator. Encrypt it before you leave the app: leaving erases it.\n\n• Everything you type is erased as soon as you leave the app or the screen turns off.</string>
+    <string name="help_text">cryptopass encrypts a wallet seed phrase (BIP39 or TON) with your password and gives you a code of letters and digits to write down. The code and the password together restore the phrase: in this app, in the cryptopass script on a computer, or with the short script in the project\'s README.\n\n• Turn on airplane mode before typing a real seed phrase. The app itself cannot use the internet and saves nothing, but other apps on the phone might be able to.\n\n• The code is only as strong as the password. “Suggest a password” on the password screen gives %2$d random words, much stronger than a password made up by hand. A forgotten password is final.\n\n• Keep the code and the password in different places.\n\n• Check your written copy: Check my copy on the result screen.\n\n• Write “cryptopass” and %1$s next to the code, so that you or your heirs know how to decrypt it.\n\n• A new phrase comes from the phone\'s random number generator. Encrypt it before you leave the app: leaving erases it.\n\n• Everything you type is erased as soon as you leave the app or the screen turns off.</string>
 
     <!-- Start-up check -->
     <string name="fatal_title">cryptopass cannot run</string>

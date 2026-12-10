@@ -4,18 +4,17 @@ plugins {
     id("com.android.application")
 }
 
-// The release key: from local.properties on the developer's computer, from
-// environment variables in GitHub Actions. Without a key the release APK is
-// built unsigned, so anyone can build the app.
+// The release key: from local.properties on the developer's computer.
+// Without a key the release APK is built unsigned, so anyone can build the
+// app; GitHub Actions builds it so and signs it in a separate job.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-fun releaseKey(property: String, variable: String): String? =
-    System.getenv(variable) ?: localProperties.getProperty("cryptopass.$property")
+fun releaseKey(property: String): String? = localProperties.getProperty("cryptopass.$property")
 
-val keystore = releaseKey("keystore", "CRYPTOPASS_KEYSTORE")
+val keystore = releaseKey("keystore")
 
 android {
     namespace = "dev.cryptopass"
@@ -27,8 +26,8 @@ android {
         // Android 14: every protection the app uses is available.
         minSdk = 34
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.1.1"
+        versionCode = 6
+        versionName = "1.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -47,9 +46,9 @@ android {
         create("release") {
             if (keystore != null) {
                 storeFile = rootProject.file(keystore)
-                storePassword = releaseKey("storePassword", "CRYPTOPASS_STORE_PASSWORD")
-                keyAlias = releaseKey("keyAlias", "CRYPTOPASS_KEY_ALIAS")
-                keyPassword = releaseKey("keyPassword", "CRYPTOPASS_KEY_PASSWORD")
+                storePassword = releaseKey("storePassword")
+                keyAlias = releaseKey("keyAlias")
+                keyPassword = releaseKey("keyPassword")
             }
         }
     }

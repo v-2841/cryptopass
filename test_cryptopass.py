@@ -90,6 +90,30 @@ class PhraseKindTest(unittest.TestCase):
         self.assertIsNone(cp.phrase_kind(['zoo'] * 24))
 
 
+class NewTest(unittest.TestCase):
+
+    def test_new_bip39(self):
+        for count in cp.WORD_COUNTS:
+            words = cp.new_bip39(count)
+            self.assertEqual(len(words), count)
+            self.assertTrue(cp.bip39_valid(words), words)
+        self.assertNotEqual(cp.new_bip39(12), cp.new_bip39(12))
+
+    def test_new_ton(self):
+        words = cp.new_ton()
+        self.assertEqual(len(words), 24)
+        self.assertEqual(cp.phrase_kind(words), 'TON')
+
+    def test_new_password(self):
+        password = cp.new_password()
+        words = password.split(' ')
+        self.assertEqual(len(words), cp.PASSWORD_WORDS)
+        self.assertTrue(all(word in cp.INDEX for word in words))
+        self.assertNotIn(len(words), cp.WORD_COUNTS)
+        self.assertGreaterEqual(len(password), cp.MIN_PASSWORD_LENGTH)
+        self.assertNotEqual(cp.new_password(), password)
+
+
 class CryptoTest(unittest.TestCase):
 
     def test_round_trip(self):
@@ -260,6 +284,9 @@ class FakeUI:
     def key(self):
         return self.keys.pop(0)
 
+    def busy(self, lines):
+        self.frames.append(list(lines))
+
 
 class ScreenTest(unittest.TestCase):
 
@@ -284,6 +311,63 @@ class ScreenTest(unittest.TestCase):
         long = 'sixteen chars ok'
         keys = list(long) + ['enter'] + list(long) + ['enter']
         self.assertEqual(cp.password_screen(FakeUI(keys), 't', True)[0], long)
+
+    def test_suggested_password(self):
+        password = 'abandon ability able about above absent absorb'
+        with mock.patch.object(cp, 'new_password', return_value=password):
+            ui = FakeUI(['f3', 'enter'] + list(password) + ['enter'])
+            self.assertEqual(cp.password_screen(ui, 't', True)[0], password)
+        # Shown in the open, with the request to type it from the copy.
+        self.assertIn(password, ui.frames[1])
+        self.assertTrue(any('Repeat: this checks your copy' in text
+                            for text in ui.frames[1]))
+        # A changed first field is no longer the suggested password.
+        with mock.patch.object(cp, 'new_password', return_value=password):
+            ui = FakeUI(['f3', 'up', 'x', 'esc'])
+            self.assertIsNone(cp.password_screen(ui, 't', True))
+        self.assertFalse(any('Repeat: this checks' in text
+                             for text in ui.frames[-1]))
+        # Decryption takes no suggestion.
+        ui = FakeUI(['f3', 'enter', 'esc'])
+        self.assertIsNone(cp.password_screen(ui, 't', False))
+        self.assertIn('Type a password first.', ui.frames[-1])
+
+    def test_extra_words_are_refused(self):
+        # A longer phrase pasted where fewer words were chosen used to give
+        # a code of its first words, and the next letters could even change
+        # the last word ("act" and "i" start "action").
+        words = ['abandon'] * 11 + ['act', 'ivory']
+        cells = [''] * 12
+        ui = FakeUI(list(' '.join(words)) + ['enter', 'esc'])
+        self.assertFalse(cp.enter_words(ui, cells))
+        self.assertEqual(cells, words[:12])
+        self.assertTrue(any('More than 12 words' in text
+                            for text in ui.frames[-1]))
+        # Editing the words takes the refusal back.
+        cells = [''] * 12
+        ui = FakeUI(list(' '.join(words)) + ['backspace', 't', 'enter'])
+        self.assertTrue(cp.enter_words(ui, cells))
+        self.assertEqual(cells, words[:12])
+        # Exactly the chosen number of words, with numbers as in a list.
+        cells = [''] * 12
+        text = ' '.join(f'{i + 1}. {w}' for i, w in enumerate(words[:12]))
+        self.assertTrue(cp.enter_words(FakeUI(list(text) + ['enter']),
+                                       cells))
+        self.assertEqual(cells, words[:12])
+
+    def test_new_phrase(self):
+        ui = FakeUI(['enter', 'n', 'esc', 'down', 'down', 'down', 'down',
+                     'down', 'enter', 'esc', 'esc'])
+        cp.generate_flow(ui)
+        bip39 = [frame for frame in ui.frames
+                 if '✓ BIP39 phrase: its checksum is valid.' in frame]
+        self.assertEqual(len(bip39), 2)
+        self.assertNotEqual(bip39[0], bip39[1])  # N made another phrase
+        ton = [frame for frame in ui.frames
+               if '✓ TON phrase: its checksum is valid.' in frame]
+        self.assertEqual(len(ton), 1)
+        words = [text for text in ton[0] if text in cp.INDEX]
+        self.assertEqual(cp.phrase_kind(words), 'TON')
 
     def test_hidden_words(self):
         ui = FakeUI(['a', 'b', 'f2', 'esc'])

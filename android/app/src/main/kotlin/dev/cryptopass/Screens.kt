@@ -16,6 +16,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
+import java.nio.CharBuffer
 import java.security.SecureRandom
 
 /** One screen of the app. It keeps its own state, which [wipe] erases. */
@@ -139,7 +140,7 @@ class HelpScreen(app: MainActivity) : Screen(app) {
     override fun build() = page(
         str(R.string.help_title),
         app.column(0,
-            text(str(R.string.help_text, REPO_URL)),
+            text(str(R.string.help_text, REPO_URL, Phrase.PASSWORD_WORDS)),
             text(str(R.string.home_footer, app.version, REPO_URL), palette.dim, 13f).apply {
                 linkRepo(palette.accent)
             }.spaced(24),
@@ -397,15 +398,31 @@ class EncryptPasswordScreen(
     private var level = Format.DEFAULT_LEVEL
     private var shown = false
     private var warned = false
+
+    // The first field holds a suggested password, which is to be typed into
+    // the second one from the written copy: that checks the copy.
+    private var suggested = false
+
+    // Showing or hiding the password sets the fields' text again: no edit.
+    private var showing = false
     private var note: Note? = null
+    private lateinit var intro: TextView
     private lateinit var same: TextView
     private lateinit var noteView: TextView
 
     init {
+        first.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (!showing) suggested = false
+            }
+        })
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                if (showing) return
                 warned = false
                 note = null
                 if (::noteView.isInitialized) update()
@@ -429,9 +446,9 @@ class EncryptPasswordScreen(
             field.setTextColor(palette.text)
             field.setHintTextColor(palette.dim)
             field.background = rounded(palette.surface, dp(12), dp(1), palette.outline)
-            field.transformationMethod = if (shown) null else HiddenPassword
-            field.setSelection(field.length())
         }
+        showFields()
+        intro = text("")
         same = text("", palette.dim, 14f)
         noteView = note(note)
         val levels = RadioGroup(app).apply {
@@ -456,16 +473,14 @@ class EncryptPasswordScreen(
             minHeight = dp(48)
             setOnCheckedChangeListener { _, checked ->
                 shown = checked
-                for (field in listOf(first, second)) {
-                    field.transformationMethod = if (checked) null else HiddenPassword
-                    field.setSelection(field.length())
-                }
+                showFields()
             }
         }
         val content = app.column(0,
             note(info),
-            text(str(R.string.password_intro_encrypt)).spaced(12),
-            first.spaced(20),
+            intro.spaced(12),
+            app.button(str(R.string.suggest_password), Kind.PLAIN, palette, ::suggest).spaced(8),
+            first.spaced(12),
             second.spaced(12),
             same.spaced(6),
             show.spaced(4),
@@ -481,9 +496,35 @@ class EncryptPasswordScreen(
         )
     }
 
-    override fun focus(): EditText = if (first.length() > 0 && second.hasFocus()) second else first
+    override fun focus(): EditText =
+        if (first.length() > 0 && (second.hasFocus() || suggested)) second else first
+
+    private fun showFields() {
+        showing = true
+        for (field in listOf(first, second)) {
+            field.transformationMethod = if (shown) null else HiddenPassword
+            field.setSelection(field.length())
+        }
+        showing = false
+    }
+
+    private fun suggest() {
+        val chars = Phrase.newPassword(SecureRandom())
+        first.takePassword().wipe()
+        second.takePassword().wipe()
+        first.text.append(CharBuffer.wrap(chars)) // copied, not kept
+        chars.wipe()
+        suggested = true
+        shown = true
+        app.render()
+    }
 
     private fun update() {
+        intro.text = if (suggested) {
+            str(R.string.password_suggested, Phrase.PASSWORD_WORDS)
+        } else {
+            str(R.string.password_intro_encrypt, Phrase.PASSWORD_WORDS)
+        }
         if (second.length() == 0) {
             same.visibility = View.GONE
         } else {

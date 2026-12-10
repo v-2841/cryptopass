@@ -72,6 +72,30 @@ object Phrase {
         }
     }
 
+    /** Words in a suggested password: 6 × 11 = 66 bits of randomness. */
+    const val PASSWORD_WORDS = 6
+
+    /**
+     * A suggested password: [PASSWORD_WORDS] random BIP39 words, one space
+     * apart. Six words are no wallet phrase length, so no wallet takes
+     * the password for a seed phrase.
+     */
+    fun newPassword(random: SecureRandom): CharArray {
+        val words = IntArray(PASSWORD_WORDS) { random.nextInt(2048) }
+        try {
+            val chars = CharArray(words.sumOf { Words.list[it].length } + PASSWORD_WORDS - 1) { ' ' }
+            var at = 0
+            for (word in words) {
+                val text = Words.list[word]
+                text.toCharArray(chars, at)
+                at += text.length + 1
+            }
+            return chars
+        } finally {
+            words.wipe()
+        }
+    }
+
     /** "BIP39" or "TON" if the phrase passes that checksum, else null. */
     fun kind(indices: IntArray): String? = when {
         bip39Valid(indices) -> "BIP39"

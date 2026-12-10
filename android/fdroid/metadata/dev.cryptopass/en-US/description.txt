@@ -4,6 +4,6 @@ cryptopass encrypts a wallet seed phrase (BIP39 or TON) with your password and g
 * The key comes from the password through scrypt, up to 1 GiB of memory, so every password guess is expensive. A wrong password is always detected.
 * The app has no internet permission: Android does not let it open any network connection. Nothing is written to disk or backed up.
 * Words and codes are typed on the app's own keyboards. Screenshots, screen recording and other apps' overlays are blocked, and everything typed is erased as soon as you leave the app.
-* It can also create a new seed phrase, BIP39 or TON, with the phone's random number generator, ready to encrypt.
+* It can also create a new seed phrase, BIP39 or TON, with the phone's random number generator, ready to encrypt, and suggest a password of 6 random words.
 
-The code is only as strong as the password: use several random words or a long random password, and keep the code and the password in different places.
+The code is only as strong as the password: take the suggested one or several random words of your own, and keep the code and the password in different places.

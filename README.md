@@ -13,8 +13,9 @@ in the cryptopass script on a computer, or with about 30 lines of Python.
 - **Small and open.** No libraries, only the Android framework, Kotlin and a
   small C file. The code format is described below, and the same codes work
   in the [script for computers](#the-script-for-computers).
-- **Can make a new phrase.** The app creates a new BIP39 or TON seed phrase
-  with the phone's random number generator, ready to encrypt.
+- **Can make a new phrase and a password.** The app creates a new BIP39 or
+  TON seed phrase with the phone's random number generator, ready to
+  encrypt, and suggests a password of 6 random words.
 
 ## Install
 
@@ -36,7 +37,7 @@ project's key.
 install it, you can check that the project's key signed it:
 
 ```sh
-apksigner verify --print-certs cryptopass-1.1.1.apk
+apksigner verify --print-certs cryptopass-1.2.0.apk
 ```
 
 The certificate SHA-256 digest must be
@@ -58,7 +59,9 @@ can move from one to the other without being reinstalled.
    A phrase that passes neither can still be encrypted after a warning.
 3. Enter the password twice and choose a protection level. Any character
    works. A password shorter than 16 characters takes a second tap, but
-   length is no proof of strength: use several random words.
+   length is no proof of strength. **Suggest a password** puts 6 random
+   words into the first field: write them down, then type them from your
+   paper into the second field, which checks your copy.
 4. Write the code down. **Check my copy** lets you type it back from your
    paper; **QR code** shows it for another device. The screen stays on while
    the code is shown.
@@ -75,9 +78,13 @@ that is not encrypted yet; to move it to a wallet later, decrypt the code.
 
 - **The password is the only protection.** Anyone who gets the code can try
   passwords offline for as long as they like. scrypt makes each guess
-  expensive, but a short or common password will still be found. Use six or
-  more random words, or a long random password. The app cannot judge how
-  strong a password is, so it does not try.
+  expensive, but a short or common password will still be found. The
+  suggested password, 6 random words of the BIP39 list, has 66 bits of
+  randomness, which scrypt puts out of reach; a password made up by hand is
+  usually far weaker. The app cannot judge how strong your own password is,
+  so it does not try. A seed phrase never has 6 words, but label the
+  password on paper all the same, so that nobody mistakes it for the
+  phrase.
 - **A forgotten password cannot be recovered.** Nobody, including the author,
   can decrypt a code without its password.
 - **Store the code and the password in different places.** Write
@@ -99,8 +106,9 @@ that is not encrypted yet; to move it to a wallet later, decrypt the code.
 ## The script for computers
 
 `cryptopass.py` does the same in a terminal: encrypt, decrypt, check a
-written copy and show a QR code. It is one Python file with no dependencies.
-Its codes and the app's are the same.
+written copy, show a QR code, create a new seed phrase and suggest a
+password. It is one Python file with no dependencies. Its codes and the
+app's are the same.
 
 On Linux and macOS (Python 3.8 or newer), download it, look through it and
 run it:
@@ -120,8 +128,10 @@ character of a password.
 In the script, **Esc** goes back and **Ctrl+C** quits. While typing words,
 **Enter** takes the highlighted suggestion, **Space** takes a word typed in
 full or the only match, **← →** move between words and **F2** hides them;
-a whole phrase can be pasted. On the code screen, case, dashes and spaces
-do not matter, and the letters O, I and L count as 0 and 1.
+a whole phrase can be pasted, and a phrase longer than the chosen length is
+refused. On the password screen **F3** suggests a password. On the code
+screen, case, dashes and spaces do not matter, and the letters O, I and L
+count as 0 and 1.
 
 Run it offline, on a computer you trust, for the most protection from a live
 system such as [Tails](https://tails.net). Python cannot erase secrets from
@@ -252,12 +262,14 @@ One of them compares the built-in QR encoder with the
 [segno](https://pypi.org/project/segno/) library and is skipped when segno
 is not installed.
 
-GitHub Actions runs all tests on every push to `main`. When the app's
-version is new, it publishes the signed APK as a release, then rebuilds the
-F-Droid repository from the APKs of all releases and publishes it on GitHub
-Pages. A published APK must carry the release key's certificate, and the
-repository index must be signed with the repository key; the workflow
-checks both.
+GitHub Actions runs all tests on every push to `main`, one run at a time.
+Gradle builds the APK unsigned, and a separate job on a fresh machine signs
+it with apksigner, so neither the build nor the tests ever see the key.
+When the app's version is new, the workflow publishes the signed APK as a
+release, then rebuilds the F-Droid repository from the APKs of all releases
+and publishes it on GitHub Pages. A published APK must carry the release
+key's certificate, and the repository index must be signed with the
+repository key; the workflow checks both.
 
 ## License
 

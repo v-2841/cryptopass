@@ -1,7 +1,8 @@
-# Tests the script and the Android app on every push to main. When the
-# app's version is new, the signed APK is published as a GitHub release.
-# Then the F-Droid repository is built from the APKs of all releases and
-# published on GitHub Pages.
+# Tests the script and the Android app on every push to main. The APK is
+# built unsigned and signed in a job of its own. When the app's version is
+# new, the signed APK is published as a GitHub release. Then the F-Droid
+# repository is built from the APKs of all releases and published on
+# GitHub Pages.
 #
 # Actions are pinned to commits, not tags: a moved tag cannot change what
 # builds an app for seed phrases. The comments name the versions.
@@ -11,6 +12,13 @@ name: build
 on:
   push:
     branches: [main]
+
+# One run at a time, so an older run cannot publish the F-Droid repository
+# over a newer one. A new run waits; of several waiting runs only the
+# newest is kept.
+concurrency:
+  group: build
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -49,10 +57,6 @@ jobs:
   android:
     name: Android app
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.apk.outputs.version }}
-      sha256: ${{ steps.apk.outputs.sha256 }}
-      certificate: ${{ steps.apk.outputs.certificate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,28 +75,57 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.16248370"
           < <(yes) > /dev/null
-      - name: Restore the release key
+      # Without a key Gradle builds the release APK unsigned: the build, its
+      # plugins and the tests never get near the key.
+      - name: Test, lint and build
+        working-directory: android
+        run: gradle testDebugUnitTest lintDebug assembleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cryptopass-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  sign:
+    name: Sign the APK
+    # A fresh machine that runs no code of the project: only apksigner
+    # sees the release key.
+    needs: [python, android]
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
+      sha256: ${{ steps.apk.outputs.sha256 }}
+      certificate: ${{ steps.apk.outputs.certificate }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cryptopass-unsigned
+          path: unsigned
+      - name: Sign the APK
         env:
           KEYSTORE_BASE64: ${{ secrets.CRYPTOPASS_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.CRYPTOPASS_STORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error::The CRYPTOPASS_KEYSTORE_BASE64 secret is not set."
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-      - name: Test, lint and build
-        working-directory: android
-        env:
-          CRYPTOPASS_KEYSTORE: ${{ runner.temp }}/release.jks
-          CRYPTOPASS_STORE_PASSWORD: ${{ secrets.CRYPTOPASS_STORE_PASSWORD }}
-          CRYPTOPASS_KEY_ALIAS: cryptopass
-          CRYPTOPASS_KEY_PASSWORD: ${{ secrets.CRYPTOPASS_STORE_PASSWORD }}
-        run: gradle testDebugUnitTest lintDebug assembleRelease
+          tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          # Scheme v2 only, as in the releases that Gradle signed before.
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" \
+            --ks-key-alias cryptopass --ks-pass env:STORE_PASSWORD \
+            --key-pass env:STORE_PASSWORD --v1-signing-enabled false \
+            --v2-signing-enabled true --v3-signing-enabled false \
+            --out app-release.apk unsigned/app-release-unsigned.apk
+          rm "$RUNNER_TEMP/release.jks"
       - name: Check the signature and name the APK
         id: apk
         run: |
-          tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk=app-release.apk
+          # Native libraries stay aligned to 16 KB pages after signing.
+          "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
           certificate=$(sed -n 's/.*certificate SHA-256 digest: //p' certs.txt | sort -u)
           if [ "$certificate" != "$CERTIFICATE_SHA256" ]; then
@@ -120,7 +153,7 @@ jobs:
 
   release:
     name: Release a new version
-    needs: [python, android]
+    needs: [sign]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,9 +165,9 @@ jobs:
       - name: Publish the release if this version is new
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.android.outputs.version }}
-          SHA256: ${{ needs.android.outputs.sha256 }}
-          CERTIFICATE: ${{ needs.android.outputs.certificate }}
+          VERSION: ${{ needs.sign.outputs.version }}
+          SHA256: ${{ needs.sign.outputs.sha256 }}
+          CERTIFICATE: ${{ needs.sign.outputs.certificate }}
         run: |
           tag="android-v$VERSION"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
