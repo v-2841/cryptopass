@@ -3,15 +3,23 @@
 package dev.cryptopass
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
 import android.text.TextUtils
+import android.text.method.LinkMovementMethod
 import android.text.method.PasswordTransformationMethod
+import android.text.style.ClickableSpan
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.LayoutInflater
@@ -107,6 +115,35 @@ fun Context.label(text: CharSequence, color: Int, size: Float = 16f, typeface: T
         setLineSpacing(0f, 1.15f)
         if (typeface != null) this.typeface = typeface
     }
+
+/**
+ * Makes [REPO_URL] in the text a link that opens the project's page in the
+ * browser. Leaving for the browser erases everything, like any leaving, so
+ * links go only on screens that hold nothing typed.
+ */
+fun TextView.linkRepo(color: Int) {
+    val value = text.toString()
+    val start = value.indexOf(REPO_URL)
+    if (start < 0) return
+    val link = object : ClickableSpan() {
+        override fun onClick(widget: View) {
+            try {
+                widget.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://$REPO_URL")))
+            } catch (_: ActivityNotFoundException) {
+                // No browser: the address stays readable on the screen.
+            }
+        }
+
+        override fun updateDrawState(paint: TextPaint) {
+            paint.color = color
+            paint.isUnderlineText = true
+        }
+    }
+    text = SpannableString(value).apply {
+        setSpan(link, start, start + REPO_URL.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    movementMethod = LinkMovementMethod.getInstance()
+}
 
 enum class Kind { FILLED, TONAL, PLAIN }
 

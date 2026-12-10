@@ -119,6 +119,7 @@ class HomeScreen(app: MainActivity) : Screen(app) {
         content.setPadding(dp(24), dp(16), dp(24), dp(16))
         content.gravity = Gravity.CENTER_VERTICAL
         val footer = text(str(R.string.home_footer, app.version, REPO_URL), palette.dim, 13f).apply {
+            linkRepo(palette.accent)
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
@@ -139,7 +140,9 @@ class HelpScreen(app: MainActivity) : Screen(app) {
         str(R.string.help_title),
         app.column(0,
             text(str(R.string.help_text, REPO_URL)),
-            text(str(R.string.home_footer, app.version, REPO_URL), palette.dim, 13f).spaced(24),
+            text(str(R.string.home_footer, app.version, REPO_URL), palette.dim, 13f).apply {
+                linkRepo(palette.accent)
+            }.spaced(24),
         ),
     )
 }
@@ -588,6 +591,7 @@ class ResultScreen(app: MainActivity, private val code: String) : Screen(app) {
             text(plural(R.plurals.write_down, code.length)),
             view.spaced(16),
             text(str(R.string.no_lookalikes), palette.dim, 14f).spaced(16),
+            // Not a link: leaving for the browser would erase the code.
             text(str(R.string.write_project, REPO_URL), palette.dim, 14f).spaced(4),
             text(str(R.string.keep_password), palette.dim, 14f).spaced(4),
             text(str(R.string.screen_stays_on), palette.dim, 14f).spaced(4),

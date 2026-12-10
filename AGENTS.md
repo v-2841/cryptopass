@@ -51,7 +51,9 @@ code format:
 - **Secrets:** keep passwords, keys and word indices in arrays and wipe
   them after use; do not turn them into Strings. Everything typed is erased
   in `onStop()`. Release builds set `FLAG_SECURE` (debug builds do not, so
-  screenshots work).
+  screenshots work). The project link (`linkRepo()`) opens the browser,
+  which stops the app: it is only in the footers of the home and help
+  screens, never on screens that hold something typed.
 - **Password field:** always `passwordField()` / `SecretField` (system
   keyboard, autofill, undo history and clipboard off). Words and codes are
   typed on the app's own keyboards.
