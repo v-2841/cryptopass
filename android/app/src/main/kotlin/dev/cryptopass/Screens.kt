@@ -699,30 +699,25 @@ class GenerateScreen(app: MainActivity) : Screen(app) {
         app.newPhrase(ton, count) { app.push(NewPhraseScreen(app, it, ton)) }
 }
 
-/** A phrase just made: hidden until asked for, ready to be encrypted. */
+/** Shows a newly generated phrase, ready to be encrypted. */
 class NewPhraseScreen(app: MainActivity, private var indices: IntArray, private val ton: Boolean) : Screen(app) {
     override val keepScreenOn get() = true
-    private var shown = false
 
     override fun build(): View {
         val grid = WordGrid(app, palette, indices.size, null)
-        grid.show(Array(indices.size) { Words.list[indices[it]] }, -1, "", "", !shown)
+        grid.show(Array(indices.size) { Words.list[indices[it]] }, -1, "", "", hidden = false)
         val content = app.column(0,
             text(str(R.string.generated_intro)),
             grid.spaced(16),
             note(Note(str(R.string.kind_valid, kind()), Tone.OK)).spaced(12),
             app.button(str(R.string.generate_another), Kind.PLAIN, palette, ::another).spaced(8),
         )
-        val toggle = app.button(str(if (shown) R.string.hide_words else R.string.show_words), Kind.TONAL, palette) {
-            shown = !shown
-            app.render()
-        }
         val encrypt = app.button(str(R.string.home_encrypt), Kind.FILLED, palette) {
             val info = Note(str(R.string.kind_valid, kind()), Tone.OK)
             app.push(EncryptPasswordScreen(app, indices.copyOf(), info))
         }
         val title = str(R.string.new_phrase_title, plural(R.plurals.words, indices.size))
-        return page(title, content, buttons(toggle, encrypt))
+        return page(title, content, buttons(encrypt))
     }
 
     private fun kind() = if (ton) "TON" else "BIP39"
@@ -730,7 +725,6 @@ class NewPhraseScreen(app: MainActivity, private var indices: IntArray, private 
     private fun another() = app.newPhrase(ton, indices.size) {
         indices.wipe()
         indices = it
-        shown = false
         app.render()
     }
 
