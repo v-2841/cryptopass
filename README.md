@@ -37,7 +37,7 @@ project's key.
 install it, you can check that the project's key signed it:
 
 ```sh
-apksigner verify --print-certs cryptopass-1.2.0.apk
+apksigner verify --print-certs cryptopass-1.2.1.apk
 ```
 
 The certificate SHA-256 digest must be

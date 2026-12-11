@@ -102,7 +102,7 @@
         <item quantity="other">Не совпадает: проверьте %d подсвеченного символа.</item>
     </plurals>
     <string name="code_title">Расшифровка · код</string>
-    <string name="code_intro">Наберите код со своей бумаги. Курсор переставляется нажатием на код.</string>
+    <string name="code_intro">Наберите код со своей бумаги. Нажмите на символ, чтобы поставить курсор сразу после него.</string>
     <string name="chars_of">%1$d из %2$d символов</string>
     <plurals name="chars">
         <item quantity="one">%d символ</item>

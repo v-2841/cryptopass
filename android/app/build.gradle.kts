@@ -26,8 +26,8 @@ android {
         // Android 14: every protection the app uses is available.
         minSdk = 34
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

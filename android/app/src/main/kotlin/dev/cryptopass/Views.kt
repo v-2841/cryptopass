@@ -8,7 +8,6 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -25,6 +24,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -115,7 +115,8 @@ class WordGrid(
 
 /**
  * A code drawn as on paper: numbered lines of four dash-separated groups.
- * Characters still to type show as underscores; [onTap] moves a cursor.
+ * Characters still to type show as underscores. The cursor is a line
+ * between characters, as in a text field; [onTap] gets its new place.
  */
 class CodeView(context: Context, private val palette: Palette) : View(context) {
     private var code = ""
@@ -124,9 +125,8 @@ class CodeView(context: Context, private val palette: Palette) : View(context) {
     private var marks: Set<Int> = emptySet()
     private var color = palette.text
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
-    private val box = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val caret = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bold = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-    private val cell = RectF()
     private var charWidth = 0f
     private var lineHeight = 0f
     var onTap: ((Int) -> Unit)? = null
@@ -181,18 +181,10 @@ class CodeView(context: Context, private val palette: Palette) : View(context) {
             val x = left + (NUMBER + offset + offset / Format.GROUP) * charWidth
             val baseline = row * lineHeight + (lineHeight - textHeight) / 2 - metrics.ascent
             val char = if (position < code.length) code[position].toString() else "_"
-            if (position == cursor) {
-                box.color = palette.accent
-                val top = row * lineHeight + (lineHeight - textHeight) / 2
-                cell.set(x - 2, top, x + charWidth + 2, top + textHeight)
-                canvas.drawRoundRect(cell, 6f, 6f, box)
-                paint.color = palette.onAccent
-            } else {
-                paint.color = when {
-                    position in marks -> palette.error
-                    position >= code.length -> palette.dim
-                    else -> color
-                }
+            paint.color = when {
+                position in marks -> palette.error
+                position >= code.length -> palette.dim
+                else -> color
             }
             paint.typeface = if (position < code.length) bold else Typeface.MONOSPACE
             canvas.drawText(char, x, baseline, paint)
@@ -202,6 +194,15 @@ class CodeView(context: Context, private val palette: Palette) : View(context) {
                 canvas.drawText("-", x + charWidth, baseline, paint)
             }
         }
+        val at = cursor ?: return
+        // Right after the character before the cursor, or before the first.
+        val position = max(at - 1, 0)
+        val offset = position % SPAN
+        val x = left + (NUMBER + offset + offset / Format.GROUP) * charWidth + if (at > 0) charWidth else 0f
+        val top = position / SPAN * lineHeight + (lineHeight - textHeight) / 2
+        val half = resources.displayMetrics.density
+        caret.color = palette.accent
+        canvas.drawRect(x - half, top, x + half, top + textHeight, caret)
     }
 
     @SuppressLint("ClickableViewAccessibility") // performClick is called on ACTION_UP
@@ -210,10 +211,16 @@ class CodeView(context: Context, private val palette: Palette) : View(context) {
         if (event.action == MotionEvent.ACTION_UP) {
             val left = (width - COLUMNS * charWidth) / 2
             val row = (event.y / lineHeight).toInt().coerceIn(0, rows() - 1)
-            val column = ((event.x - left) / charWidth).toInt() - NUMBER
-            val group = (column / (Format.GROUP + 1)).coerceIn(0, Format.LINE_GROUPS - 1)
-            val within = (column - group * (Format.GROUP + 1)).coerceIn(0, Format.GROUP)
-            val offset = min(group * Format.GROUP + within, SPAN)
+            val column = floor((event.x - left) / charWidth).toInt() - NUMBER
+            // A tap on a character puts the cursor right after it, so Erase
+            // takes that very character; on the line number, at the start.
+            val offset = if (column < 0) {
+                0
+            } else {
+                val group = (column / (Format.GROUP + 1)).coerceIn(0, Format.LINE_GROUPS - 1)
+                val within = (column - group * (Format.GROUP + 1)).coerceIn(0, Format.GROUP - 1)
+                group * Format.GROUP + within + 1
+            }
             tap(row * SPAN + offset)
             performClick()
         }

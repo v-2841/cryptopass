@@ -98,7 +98,7 @@
         <item quantity="other">Does not match: check the %d highlighted characters.</item>
     </plurals>
     <string name="code_title">Decrypt · the code</string>
-    <string name="code_intro">Type the code from your paper. Tap the code to move the cursor.</string>
+    <string name="code_intro">Type the code from your paper. Tap a character to put the cursor right after it.</string>
     <string name="chars_of">%1$d of %2$d characters</string>
     <plurals name="chars">
         <item quantity="one">%d character</item>
